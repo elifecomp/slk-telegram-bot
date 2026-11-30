@@ -40,6 +40,7 @@ BTN_TARIFFS = "💳 Тарифы"
 BTN_BACK_ADMIN = "⬅️ В админ-панель"
 BTN_BROADCAST = "📣 Рассылка"
 BTN_TECH_PASSPORT = "📋 Техпаспорт"
+BTN_CLIENTS_TARIFFS = "📊 Клиенты и тарифы"
 
 FIELD_LABELS = {
     "name": "имя",
@@ -79,6 +80,7 @@ def get_users_manage_reply_keyboard() -> ReplyKeyboardMarkup:
                 )
             ],
             [KeyboardButton(text=BTN_BROADCAST)],
+            [KeyboardButton(text=BTN_CLIENTS_TARIFFS)],
             [KeyboardButton(text=BTN_BACK_ADMIN)],
         ],
         resize_keyboard=True,
@@ -314,6 +316,275 @@ async def back_to_admin_panel(message: Message, state: FSMContext) -> None:
         reply_markup=get_admin_keyboard_with_portal(),
         parse_mode="HTML",
     )
+
+
+
+
+async def _collect_tariff_users_map() -> tuple[dict[str, list[dict]], int]:
+    """
+    Возвращает ({ключ_тарифа: [инфо_о_клиентах]}, общее_число_клиентов).
+    Ключи соответствуют TARIFFS (mini_50, std_100, ultra_150, ultra_200, vip, unlim) + 'other'.
+    """
+    from api.panel_client import Panel3XUIClient
+    from services.tariff_plans import GIB_BYTES, TARIFFS
+
+    users = list_clients(limit=100000) or []
+    totals_by_email: dict[str, float] = {}
+
+    try:
+        panel = Panel3XUIClient()
+        resp = await panel.get_api("/inbounds/list")
+        inbounds = resp.get("obj") if isinstance(resp, dict) and resp.get("success") else None
+        if isinstance(inbounds, list):
+            for ib in inbounds:
+                if not isinstance(ib, dict):
+                    continue
+                for st in ib.get("clientStats") or []:
+                    if not isinstance(st, dict):
+                        continue
+                    em = str(st.get("email") or "").strip().lower()
+                    if not em:
+                        continue
+                    try:
+                        tot = float(st.get("total") or 0)
+                    except (TypeError, ValueError):
+                        tot = 0.0
+                    if em not in totals_by_email or tot > totals_by_email[em]:
+                        totals_by_email[em] = tot
+
+                raw_settings = ib.get("settings")
+                if isinstance(raw_settings, str) and raw_settings.strip():
+                    try:
+                        raw_settings = json.loads(raw_settings)
+                    except Exception:
+                        raw_settings = {}
+                if isinstance(raw_settings, dict):
+                    for c in raw_settings.get("clients") or []:
+                        if not isinstance(c, dict):
+                            continue
+                        em = str(c.get("email") or "").strip().lower()
+                        if not em:
+                            continue
+                        try:
+                            tot = float(c.get("totalGB") or c.get("total") or 0)
+                            if "totalGB" in c and tot > 0 and tot < 10**6:
+                                tot = tot * GIB_BYTES
+                        except (TypeError, ValueError):
+                            tot = 0.0
+                        if em not in totals_by_email:
+                            totals_by_email[em] = tot
+    except Exception as exc:
+        logger.warning("Не удалось получить лимиты из панели для сводки по тарифам: %s", exc)
+
+    grouped: dict[str, list[dict]] = {t["key"]: [] for t in TARIFFS}
+    grouped["other"] = []
+
+    def _match_tariff_key(limit_bytes: float) -> str:
+        if limit_bytes <= 0:
+            return "unlim"
+        actual_gb = limit_bytes / GIB_BYTES
+        for item in TARIFFS:
+            target_gb = item.get("gb") or 0
+            if target_gb > 0 and abs(actual_gb - target_gb) <= 0.25:
+                return str(item["key"])
+        return "other"
+
+    for row in users:
+        logins = [
+            str(row.get("login") or "").strip(),
+            str(row.get("login2") or "").strip(),
+        ]
+        logins = [x for x in logins if x]
+        chosen_limit = None
+        for lg in logins:
+            low = lg.lower()
+            if low in totals_by_email:
+                chosen_limit = totals_by_email[low]
+                break
+
+        t_key = _match_tariff_key(chosen_limit) if chosen_limit is not None else "other"
+        grouped.setdefault(t_key, []).append({
+            "name": str(row.get("name") or "Без имени").strip(),
+            "login": logins[0] if logins else "—",
+            "tg_id": row.get("telegram_id"),
+        })
+
+    return grouped, len(users)
+
+
+def _build_tariff_counts_keyboard(grouped: dict[str, list[dict]]) -> InlineKeyboardMarkup:
+    from services.tariff_plans import TARIFFS
+
+    buttons: list[InlineKeyboardButton] = []
+    for item in TARIFFS:
+        key = str(item["key"])
+        short_name = str(item.get("name") or key).replace("Тариф ", "")
+        cnt = len(grouped.get(key) or [])
+        buttons.append(
+            InlineKeyboardButton(
+                text=f"🔹 {short_name} ({cnt})",
+                callback_data=f"users_tariff:{key}",
+            )
+        )
+
+    other_cnt = len(grouped.get("other") or [])
+    if other_cnt > 0:
+        buttons.append(
+            InlineKeyboardButton(
+                text=f"⚪ Другое ({other_cnt})",
+                callback_data="users_tariff:other",
+            )
+        )
+
+    rows: list[list[InlineKeyboardButton]] = []
+    for i in range(0, len(buttons), 2):
+        rows.append(buttons[i : i + 2])
+    rows.append([InlineKeyboardButton(text="💰 Доход", callback_data="users_tariff:income")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def _build_tariff_income_text(grouped: dict[str, list[dict]]) -> str:
+    from services.tariff_plans import TARIFFS
+
+    lines = [
+        "💰 <b>ДОХОД ПО ТАРИФАМ (БЕЗ БЕЗЛИМИТА)</b>",
+        "━━━━━━━━━━━━━━━━━━━━",
+    ]
+    total_income = 0
+    total_paid_users = 0
+
+    for item in TARIFFS:
+        key = str(item["key"])
+        if key == "unlim":
+            continue
+        name = escape(str(item.get("name") or key))
+        price = int(item.get("price_rub") or 0)
+        cnt = len(grouped.get(key) or [])
+        subtotal = cnt * price
+        total_income += subtotal
+        total_paid_users += cnt
+        lines.append(f"• {name}: <b>{cnt}</b> × {price} ₽ = <b>{subtotal} ₽</b>")
+
+    lines.extend([
+        "━━━━━━━━━━━━━━━━━━━━",
+        f"Учтено пользователей: <b>{total_paid_users}</b> (безлимит не учитывается)",
+        f"💵 Итого доход: <b>{total_income} ₽/мес</b>",
+    ])
+    return "\n".join(lines)
+
+
+def _build_tariff_summary_text(grouped: dict[str, list[dict]], total_users: int) -> str:
+    from services.tariff_plans import TARIFFS
+
+    lines = [
+        "📊 <b>КЛИЕНТЫ И ТАРИФЫ</b>",
+        "━━━━━━━━━━━━━━━━━━━━",
+        f"Всего пользователей в базе: <b>{total_users}</b>",
+        "",
+    ]
+    for item in TARIFFS:
+        key = str(item["key"])
+        name = escape(str(item.get("name") or key))
+        price = item.get("price_rub")
+        cnt = len(grouped.get(key) or [])
+        price_part = f" ({price} ₽/мес)" if price is not None else ""
+        lines.append(f"• {name}{price_part}: <b>{cnt}</b>")
+
+    other_cnt = len(grouped.get("other") or [])
+    if other_cnt > 0:
+        lines.append(f"• Другое / не сопоставлен: <b>{other_cnt}</b>")
+
+    lines.extend([
+        "",
+        "Нажмите на кнопку тарифа ниже, чтобы посмотреть список пользователей:",
+    ])
+    return "\n".join(lines)
+
+
+@router.message(F.text == BTN_CLIENTS_TARIFFS)
+async def show_clients_by_tariffs(message: Message) -> None:
+    if not is_admin_user(message.from_user.id if message.from_user else None):
+        return
+
+    grouped, total_users = await _collect_tariff_users_map()
+    await message.answer(
+        _build_tariff_summary_text(grouped, total_users),
+        reply_markup=_build_tariff_counts_keyboard(grouped),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data.startswith("users_tariff:"))
+async def show_users_for_selected_tariff(callback: CallbackQuery) -> None:
+    uid = callback.from_user.id if callback.from_user else None
+    if uid is None or not is_admin_user(uid):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+
+    key = callback.data.split(":", 1)[1].strip()
+    grouped, total_users = await _collect_tariff_users_map()
+
+    if key == "back":
+        await callback.answer()
+        if callback.message:
+            await callback.message.edit_text(
+                _build_tariff_summary_text(grouped, total_users),
+                reply_markup=_build_tariff_counts_keyboard(grouped),
+                parse_mode="HTML",
+            )
+        return
+
+    if key == "income":
+        await callback.answer()
+        back_kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="◀️ Назад к тарифам", callback_data="users_tariff:back")]
+            ]
+        )
+        if callback.message:
+            await callback.message.edit_text(
+                _build_tariff_income_text(grouped),
+                reply_markup=back_kb,
+                parse_mode="HTML",
+            )
+        return
+
+    from services.tariff_plans import TARIFF_BY_KEY
+
+    if key == "other":
+        title = "Другое / не сопоставлен"
+    else:
+        t_info = TARIFF_BY_KEY.get(key) or {}
+        title = str(t_info.get("name") or key)
+
+    members = grouped.get(key) or []
+    await callback.answer()
+
+    lines = [
+        f"🔹 <b>{escape(title)}</b> — <b>{len(members)}</b> чел.",
+        "━━━━━━━━━━━━━━━━━━━━",
+    ]
+    if not members:
+        lines.append("Пользователей на этом тарифе пока нет.")
+    else:
+        for idx, m in enumerate(members, start=1):
+            m_name = escape(m["name"])
+            m_login = escape(m["login"])
+            m_tg = escape(str(m["tg_id"] or "—"))
+            lines.append(f"{idx}. <b>{m_name}</b> • <code>{m_login}</code> (TG: <code>{m_tg}</code>)")
+
+    back_kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="◀️ Назад к тарифам", callback_data="users_tariff:back")]
+        ]
+    )
+
+    if callback.message:
+        await callback.message.edit_text(
+            "\n".join(lines),
+            reply_markup=back_kb,
+            parse_mode="HTML",
+        )
 
 
 @router.message(F.text == BTN_USERS_LIST)
@@ -990,17 +1261,32 @@ async def _build_subscription_text(uid: int, client_row: dict | None) -> str:
     )
     expiry_str = _fmt_expiry(expiry_raw)
 
+    from services.tariff_plans import get_account_billing_window, resolve_tariff_price_rub
+
     tariff_title = resolve_tariff_name(limit_num)
+    price_rub = resolve_tariff_price_rub(limit_num)
+    period_str, rem_days_str = get_account_billing_window(expiry_raw)
+
     lines = [
         "📡 <b>МОЯ ПОДПИСКА</b>",
         "━━━━━━━━━━━━━━━━━━━━",
+    ]
+    has_top_billing = False
+    if tariff_title:
+        lines.append(f"• Тариф: <b>{escape(tariff_title)}</b>")
+        has_top_billing = True
+    if price_rub is not None:
+        lines.append(f"• Плата за месяц: <b>{price_rub} ₽</b>")
+        lines.append(f"<code>{escape(period_str)}</code>")
+        lines.append(f"<code>{escape(rem_days_str)}</code>")
+        has_top_billing = True
+    if has_top_billing:
+        lines.extend(["", ""])
+
+    lines.extend([
         f"• Клиент: <b>{name}</b>",
         f"• Аккаунт (email): <code>{email_disp}</code>",
         f"• Статус: <code>{status_text}</code>",
-    ]
-    if tariff_title:
-        lines.append(f"• Тариф: <b>{escape(tariff_title)}</b>")
-    lines.extend([
         f"• Использовано: <code>{used_str}</code>",
         f"• Лимит трафика: <code>{limit_str}</code>",
     ])
@@ -1017,9 +1303,7 @@ async def _build_subscription_text(uid: int, client_row: dict | None) -> str:
             suffix = "," if idx < len(server_items) - 1 else ""
             lines.append(f"<b>{srv}</b>{suffix}")
 
-    sub_id = sub_id_candidate or merged.get("subId") or profile.get("subId")
-    if sub_id:
-        lines.append(f"• ID подписки: <code>{escape(str(sub_id))}</code>")
+
 
     return "\n".join(lines)
 
@@ -1634,23 +1918,25 @@ async def handle_open_tariffs(message: Message) -> None:
 
 
 @router.callback_query(F.data == "tariff_vip_info")
-async def handle_tariff_vip_info(callback: CallbackQuery) -> None:
-    from services.tariff_plans import build_vip_confirm_keyboard
+@router.callback_query(F.data.startswith("tariff_info:"))
+async def handle_tariff_info(callback: CallbackQuery) -> None:
+    from services.tariff_plans import build_tariff_confirm_keyboard, build_tariff_info_text
 
-    text = (
-        "👑 <b>ТАРИФ VIP</b>\n"
-        "━━━━━━━━━━━━━━━━━━━━\n"
-        "💳 <b>Тариф платный</b> — актуальную стоимость уточняйте у администратора.\n\n"
-        "<b>Что вы получите:</b>\n"
-        "• Все доступные сервера\n"
-        "• RU-обход для мобильной блокировки в белых списках\n"
-        "• Лимит трафика: <b>300 ГБ</b>\n\n"
-        "Если согласны с условиями, нажмите кнопку ниже для отправки заявки:"
-    )
+    data = (callback.data or "").strip()
+    if data == "tariff_vip_info":
+        key = "vip"
+    else:
+        key = data.split(":", 1)[-1].strip()
+
+    text = build_tariff_info_text(key)
+    if not text:
+        await callback.answer("Тариф не найден", show_alert=True)
+        return
+
     if callback.message:
         await callback.message.edit_text(
             text,
-            reply_markup=build_vip_confirm_keyboard(),
+            reply_markup=build_tariff_confirm_keyboard(key),
             parse_mode="HTML",
         )
     await callback.answer()
@@ -1696,13 +1982,18 @@ async def handle_tariff_request(callback: CallbackQuery) -> None:
     logins_disp = ", ".join(logins) if logins else "—"
     username_str = f"@{user.username}" if (user and user.username) else "—"
 
+    card_lines = [str(x) for x in (tariff.get("card_lines") or [])]
+    tariff_details_html = "\n".join(card_lines) if card_lines else f"<b>{escape(str(tariff['name']))}</b>"
+
     admin_text = (
         "📩 <b>ЗАПРОС НА СМЕНУ ТАРИФА</b>\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
         f"• Клиент: <b>{escape(str(client_name))}</b>\n"
         f"• Логин: <code>{escape(logins_disp)}</code>\n"
         f"• Telegram ID: <code>{uid}</code> ({escape(username_str)})\n"
-        f"• Желаемый тариф: <b>{escape(str(tariff['name']))}</b> ({escape(str(tariff['short']))})"
+        f"• Желаемый тариф: <b>{escape(str(tariff['name']))}</b> ({escape(str(tariff['short']))})\n\n"
+        "📋 <b>Условия тарифа к подключению:</b>\n"
+        f"{tariff_details_html}"
     )
 
     decision_kb = InlineKeyboardMarkup(
