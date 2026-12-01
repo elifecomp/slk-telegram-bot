@@ -1272,23 +1272,29 @@ async def _build_subscription_text(uid: int, client_row: dict | None) -> str:
     price_rub = resolve_tariff_price_rub(limit_num)
     period_str, rem_days_str = get_account_billing_window(expiry_raw)
 
+    device_lookup_row = dict(client_row) if isinstance(client_row, dict) else {}
+    if matched_email and not device_lookup_row.get("login"):
+        device_lookup_row["login"] = matched_email
+    panel_model, panel_client = await _resolve_panel_device_info(device_lookup_row)
+    db_model = str(device_lookup_row.get("hwid") or "").strip()
+    final_model = panel_model or db_model or "—"
+    final_program = panel_client or "—"
+
     lines = [
         "📡 <b>МОЯ ПОДПИСКА</b>",
         "━━━━━━━━━━━━━━━━━━━━",
     ]
-    has_top_billing = False
     if tariff_title:
         lines.append(f"• Тариф: <b>{escape(tariff_title)}</b>")
-        has_top_billing = True
     if price_rub is not None:
         lines.append(f"• Плата за месяц: <b>{price_rub} ₽</b>")
-        lines.append(f"<code>{escape(period_str)}</code>")
-        lines.append(f"<code>{escape(rem_days_str)}</code>")
-        has_top_billing = True
-    if has_top_billing:
-        lines.extend(["", ""])
-
+    lines.append(f"<code>{escape(period_str)}</code>")
+    lines.append(f"<code>{escape(rem_days_str)}</code>")
     lines.extend([
+        "",
+        f"Модель: <code>{escape(final_model)}</code>",
+        f"Программа: <code>{escape(final_program)}</code>",
+        "",
         f"• Клиент: <b>{name}</b>",
         f"• Аккаунт (email): <code>{email_disp}</code>",
         f"• Статус: <code>{status_text}</code>",
@@ -1298,12 +1304,13 @@ async def _build_subscription_text(uid: int, client_row: dict | None) -> str:
     if remain_str != "—":
         lines.append(f"• Остаток трафика: <code>{remain_str}</code>")
     lines.append(f"• Срок действия: <code>{escape(expiry_str)}</code>")
+
     server_items = [escape(str(n).strip()) for n in linked_inbound_names if str(n).strip()]
     if not server_items and inbound_id is not None:
         server_items = [f"#{escape(str(inbound_id))}"]
 
     if server_items:
-        lines.append("• Ваши сервера:")
+        lines.extend(["", "• Ваши сервера:"])
         for idx, srv in enumerate(server_items):
             suffix = "," if idx < len(server_items) - 1 else ""
             lines.append(f"<b>{srv}</b>{suffix}")
