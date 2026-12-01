@@ -66,23 +66,25 @@ def get_admin_keyboard_with_portal() -> ReplyKeyboardMarkup:
 
 
 def get_users_manage_reply_keyboard() -> ReplyKeyboardMarkup:
-    rows: list[list[KeyboardButton]] = [
-        [
-            KeyboardButton(
-                text=BTN_ADD_USER_TG,
-                request_users=KeyboardButtonRequestUsers(
-                    request_id=REQUEST_ADD_USER_ID,
-                    user_is_bot=False,
-                    max_quantity=1,
-                    request_name=True,
-                    request_username=True,
-                ),
-            )
-        ],
-        [KeyboardButton(text=BTN_BROADCAST)],
+    action_buttons: list[KeyboardButton] = [
+        KeyboardButton(
+            text=BTN_ADD_USER_TG,
+            request_users=KeyboardButtonRequestUsers(
+                request_id=REQUEST_ADD_USER_ID,
+                user_is_bot=False,
+                max_quantity=1,
+                request_name=True,
+                request_username=True,
+            ),
+        ),
+        KeyboardButton(text=BTN_BROADCAST),
     ]
     if IS_ADMIN_MODE:
-        rows.append([KeyboardButton(text=BTN_CLIENTS_TARIFFS)])
+        action_buttons.append(KeyboardButton(text=BTN_CLIENTS_TARIFFS))
+
+    rows: list[list[KeyboardButton]] = [
+        action_buttons[i : i + 2] for i in range(0, len(action_buttons), 2)
+    ]
     rows.append([KeyboardButton(text=BTN_BACK_ADMIN)])
     return ReplyKeyboardMarkup(
         keyboard=rows,
