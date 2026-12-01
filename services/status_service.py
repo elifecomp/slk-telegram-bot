@@ -2,6 +2,11 @@ import socket
 from html import escape
 from api.status_api import fetch_server_status
 from services.format_bytes import format_bytes
+from services.panel_release_watcher import (
+    fetch_latest_3xui_release,
+    get_cached_latest_panel_release,
+    is_newer_version,
+)
 
 
 def _format_uptime(seconds_val) -> str:
@@ -180,9 +185,20 @@ async def get_server_status_report() -> str:
     if server_ip:
         lines.append(f"  • IP:     <code>{escape(server_ip)}</code>")
 
+    latest_ver, _ = get_cached_latest_panel_release()
+    if not latest_ver:
+        latest_ver, _ = await fetch_latest_3xui_release()
+    has_update = is_newer_version(latest_ver, panel_ver)
+    if panel_ver and has_update and latest_ver:
+        panel_line = f"  • 3X-UI:  <code>{escape(panel_ver)}</code> (доступно: <code>{escape(latest_ver)}</code>)"
+    elif panel_ver:
+        panel_line = f"  • 3X-UI:  <code>{escape(panel_ver)}</code>"
+    else:
+        panel_line = "  • 3X-UI:  <code>—</code>"
+
     lines.extend([
         f"  • Аптайм: <code>{escape(uptime_str)}</code>",
-        f"  • 3X-UI:  <code>{escape(panel_ver)}</code>" if panel_ver else "  • 3X-UI:  <code>—</code>",
+        panel_line,
         f"  • Xray:   {xray_line}",
         "━━━━━━━━━━━━━━━━━━━━",
         f"<i>Источник: {escape(str(source or '/server/status'))}</i>",

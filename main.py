@@ -15,6 +15,7 @@ from services.low_traffic_watcher import watch_low_traffic_loop
 from services.daily_summary_watcher import watch_daily_summary_loop
 from services.inbound_change_watcher import watch_inbound_change_loop
 from services.git_update_watcher import watch_git_update_loop
+from services.panel_release_watcher import watch_panel_release_loop
 
 
 async def watch_panel_access_loop(bot: Bot, interval_seconds: int = 30) -> None:
@@ -80,6 +81,7 @@ async def main():
     daily_summary_task = asyncio.create_task(watch_daily_summary_loop(bot, poll_seconds=30))
     inbound_change_task = asyncio.create_task(watch_inbound_change_loop(bot, interval_seconds=60))
     git_update_task = asyncio.create_task(watch_git_update_loop(bot, poll_seconds=120))
+    panel_release_task = asyncio.create_task(watch_panel_release_loop(bot, interval_seconds=3600))
     try:
         await bot.delete_webhook(drop_pending_updates=True)
         await dp.start_polling(bot)
@@ -94,12 +96,13 @@ async def main():
         daily_summary_task.cancel()
         inbound_change_task.cancel()
         git_update_task.cancel()
+        panel_release_task.cancel()
         await asyncio.gather(watcher_task, backup_task,
             traffic_task,
             sub_status_task,
             tariff_task,
             expiry_task,
-            low_traffic_task, return_exceptions=True)
+            low_traffic_task, panel_release_task, return_exceptions=True)
 
 
 if __name__ == "__main__":

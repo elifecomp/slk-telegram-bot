@@ -467,7 +467,6 @@ def _build_tariff_income_text(grouped: dict[str, list[dict]]) -> str:
 
     lines.extend([
         "━━━━━━━━━━━━━━━━━━━━",
-        f"Учтено пользователей: <b>{total_paid_users}</b> (безлимит не учитывается)",
         f"💵 Итого доход: <b>{total_income} ₽/мес</b>",
     ])
     return "\n".join(lines)
