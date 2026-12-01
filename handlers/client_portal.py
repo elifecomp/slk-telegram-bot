@@ -1523,7 +1523,7 @@ def _collect_broadcast_recipients() -> list[int]:
     return recipients
 
 
-def _build_broadcast_card_text(body: str, sender_label: str = "Администрация SLK", max_len: int = 4096) -> str:
+def _build_broadcast_card_text(body: str, sender_label: str = "Администратор SLK", max_len: int = 4096) -> str:
     clean_body = (body or "").strip()
     header = "📣 <b>СООБЩЕНИЕ ОТ SLK</b>\n━━━━━━━━━━━━━━━━━━━━\n"
     footer = f"\n━━━━━━━━━━━━━━━━━━━━\n<i>От: {escape(sender_label)}</i>"
@@ -1535,9 +1535,9 @@ def _build_broadcast_card_text(body: str, sender_label: str = "Админист�
     return f"{header}{escape(clean_body)}{footer}"
 
 
-async def _send_broadcast_card(bot, chat_id: int, src_chat_id: int, src_message_id: int, body: str, has_media: bool, sender_label: str = "Администрация SLK") -> None:
+async def _send_broadcast_card(bot, chat_id: int, src_chat_id: int, src_message_id: int, body: str, has_media: bool, sender_label: str = "Администратор SLK") -> None:
     if has_media:
-        caption_html = _build_broadcast_card_text(body, sender_label=sender_label, max_len=1024)
+        caption_html = _build_broadcast_card_text(body, sender_label="Администратор SLK", max_len=1024)
         await bot.copy_message(
             chat_id=chat_id,
             from_chat_id=src_chat_id,
@@ -1546,7 +1546,7 @@ async def _send_broadcast_card(bot, chat_id: int, src_chat_id: int, src_message_
             parse_mode="HTML",
         )
     else:
-        card_html = _build_broadcast_card_text(body, sender_label=sender_label, max_len=4096)
+        card_html = _build_broadcast_card_text(body, sender_label="Администратор SLK", max_len=4096)
         await bot.send_message(
             chat_id=chat_id,
             text=card_html,
@@ -1701,7 +1701,7 @@ async def receive_broadcast_message(message: Message, state: FSMContext) -> None
         bcast_message_id=message.message_id,
         bcast_body=raw_body,
         bcast_has_media=has_media,
-        bcast_sender_label=sender_label,
+        bcast_sender_label="Администратор SLK",
         bcast_selected_ids=selected_ids,
     )
     await state.set_state(BroadcastState.confirm_send)
@@ -1721,7 +1721,7 @@ async def receive_broadcast_message(message: Message, state: FSMContext) -> None
             src_message_id=message.message_id,
             body=raw_body,
             has_media=has_media,
-            sender_label=sender_label,
+            sender_label="Администратор SLK",
         )
     except Exception as exc:
         await state.clear()
@@ -1884,7 +1884,7 @@ async def run_broadcast(callback: CallbackQuery, state: FSMContext) -> None:
                 src_message_id=int(src_message_id),
                 body=str(bcast_body),
                 has_media=bcast_has_media,
-                sender_label=str(bcast_sender_label),
+                sender_label="Администратор SLK",
             )
             sent_count += 1
         except Exception:
