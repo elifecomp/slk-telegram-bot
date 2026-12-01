@@ -1,5 +1,6 @@
 from html import escape
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from services.custom_emojis import EMOJI_TARIFF_GEM_ID, EMOJI_VIP_ID, apply_custom_emoji_to_button
 
 GIB_BYTES = 1024 ** 3
 VIP_INBOUND_IDS: list[int] = [1, 2, 3, 5, 9, 11, 12]
@@ -165,15 +166,15 @@ def resolve_tariff_name(limit_bytes: float | int | None) -> str | None:
 def build_tariffs_inline_keyboard() -> InlineKeyboardMarkup:
     """Строит инлайн-клавиатуру тарифов для клиентов (без тарифа Семейный)."""
     row1 = [
-        InlineKeyboardButton(text="🔹 Мини (50 ГБ • 150 ₽)", callback_data="tariff_info:mini_50"),
-        InlineKeyboardButton(text="🔹 Стандарт (100 ГБ • 200 ₽)", callback_data="tariff_info:std_100"),
+        apply_custom_emoji_to_button(InlineKeyboardButton(text="Мини (50 ГБ • 150 ₽)", callback_data="tariff_info:mini_50"), EMOJI_TARIFF_GEM_ID),
+        apply_custom_emoji_to_button(InlineKeyboardButton(text="Стандарт (100 ГБ • 200 ₽)", callback_data="tariff_info:std_100"), EMOJI_TARIFF_GEM_ID),
     ]
     row2 = [
-        InlineKeyboardButton(text="🔹 Ультра (150 ГБ • 250 ₽)", callback_data="tariff_info:ultra_150"),
-        InlineKeyboardButton(text="🔹 Про (200 ГБ • 300 ₽)", callback_data="tariff_info:ultra_200"),
+        apply_custom_emoji_to_button(InlineKeyboardButton(text="Ультра (150 ГБ • 250 ₽)", callback_data="tariff_info:ultra_150"), EMOJI_TARIFF_GEM_ID),
+        apply_custom_emoji_to_button(InlineKeyboardButton(text="Про (200 ГБ • 300 ₽)", callback_data="tariff_info:ultra_200"), EMOJI_TARIFF_GEM_ID),
     ]
     row3 = [
-        InlineKeyboardButton(text="🔹 VIP (300 ГБ • 400 ₽)", callback_data="tariff_info:vip"),
+        apply_custom_emoji_to_button(InlineKeyboardButton(text="VIP (300 ГБ • 400 ₽)", callback_data="tariff_info:vip"), EMOJI_VIP_ID),
     ]
     return InlineKeyboardMarkup(inline_keyboard=[row1, row2, row3])
 

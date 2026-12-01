@@ -18,7 +18,18 @@ from aiogram.types import (
 
 from config import IS_ADMIN_MODE
 from keyboards.main_kb import get_main_keyboard
-from services.custom_emojis import EMOJI_ANDROID_ID, EMOJI_SMILEY_ID, apply_custom_emoji_to_button
+from services.custom_emojis import (
+    EMOJI_ANDROID_ID,
+    EMOJI_CLIENT_APP_ID,
+    EMOJI_CLIENT_SUB_ID,
+    EMOJI_CLIENT_TARIFFS_ID,
+    EMOJI_FAMILY_HTML,
+    EMOJI_TARIFF_GEM_HTML,
+    EMOJI_VIP_HTML,
+    EMOJI_SMILEY_ID,
+    apply_custom_emoji_to_button,
+    apply_custom_emoji_to_keyboard_button,
+)
 from services.tariff_plans import build_tariffs_inline_keyboard, resolve_tariff_name
 from services.clients_db import (
     delete_client_by_id,
@@ -36,9 +47,9 @@ BTN_CLIENT_PANEL = "Панель клиента"
 BTN_USERS_LIST = "Пользователи"
 BTN_ADD_USER_TG = "➕ Добавить пользователя"
 REQUEST_ADD_USER_ID = 3101
-BTN_MY_SUB = "📡 Моя подписка"
-BTN_APP = "📱 Приложение"
-BTN_TARIFFS = "💳 Тарифы"
+BTN_MY_SUB = "Моя подписка"
+BTN_APP = "Приложение"
+BTN_TARIFFS = "Тарифы"
 BTN_BACK_ADMIN = "⬅️ В админ-панель"
 BTN_BROADCAST = "📣 Рассылка"
 BTN_TECH_PASSPORT = "📋 Техпаспорт"
@@ -93,10 +104,10 @@ def get_users_manage_reply_keyboard() -> ReplyKeyboardMarkup:
     )
 
 def get_client_reply_keyboard(include_back_admin: bool = False) -> ReplyKeyboardMarkup:
-    first_row = [KeyboardButton(text=BTN_MY_SUB)]
+    first_row = [apply_custom_emoji_to_keyboard_button(KeyboardButton(text=BTN_MY_SUB), EMOJI_CLIENT_SUB_ID)]
     if IS_ADMIN_MODE:
-        first_row.append(KeyboardButton(text=BTN_TARIFFS))
-    first_row.append(KeyboardButton(text=BTN_APP))
+        first_row.append(apply_custom_emoji_to_keyboard_button(KeyboardButton(text=BTN_TARIFFS), EMOJI_CLIENT_TARIFFS_ID))
+    first_row.append(apply_custom_emoji_to_keyboard_button(KeyboardButton(text=BTN_APP), EMOJI_CLIENT_APP_ID))
     rows: list[list[KeyboardButton]] = [first_row]
     if include_back_admin:
         rows.append([KeyboardButton(text=BTN_BACK_ADMIN)])
@@ -1286,7 +1297,14 @@ async def _build_subscription_text(uid: int, client_row: dict | None) -> str:
         "━━━━━━━━━━━━━━━━━━━━",
     ]
     if tariff_title:
-        lines.append(f"• Тариф: <b>{escape(tariff_title)}</b>")
+        t_low = str(tariff_title).lower()
+        if "семейн" in t_low or "family" in t_low:
+            tariff_badge = EMOJI_FAMILY_HTML
+        elif "vip" in t_low:
+            tariff_badge = EMOJI_VIP_HTML
+        else:
+            tariff_badge = EMOJI_TARIFF_GEM_HTML
+        lines.append(f"• Тариф: <b>{escape(tariff_title)}</b> {tariff_badge}")
     if price_rub is not None:
         lines.append(f"• Плата за месяц: <b>{price_rub} ₽</b>")
     lines.append(f"<code>{escape(period_str)}</code>")
