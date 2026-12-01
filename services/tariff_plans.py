@@ -116,14 +116,14 @@ TARIFFS: list[dict] = [
         ],
     },
     {
-        "key": "unlim",
-        "price_rub": 750,
-        "name": "Тариф Безлимитный",
-        "short": "Безлимитный • 750 ₽/мес",
+        "key": "family",
+        "price_rub": None,
+        "name": "Тариф Семейный",
+        "short": "Семейный • Безлимит",
         "gb": 0,
-        "confirm_label": "БЕЗЛИМИТНЫЙ",
+        "confirm_label": "СЕМЕЙНЫЙ",
         "card_lines": [
-            "🔹 <b>БЕЗЛИМИТНЫЙ — 750 ₽ / месяц</b>",
+            "🔹 <b>СЕМЕЙНЫЙ</b>",
             "━━━━━━━━━━━━━━━━━━",
             "📊 <b>Трафик:</b>",
             "Без ограничений по объёму.",
@@ -152,7 +152,7 @@ def resolve_tariff_name(limit_bytes: float | int | None) -> str | None:
         return None
 
     if val <= 0:
-        return "Тариф Безлимитный"
+        return "Тариф Семейный"
 
     actual_gb = val / GIB_BYTES
     for item in TARIFFS:
@@ -163,7 +163,7 @@ def resolve_tariff_name(limit_bytes: float | int | None) -> str | None:
 
 
 def build_tariffs_inline_keyboard() -> InlineKeyboardMarkup:
-    """Строит инлайн-клавиатуру тарифов сеткой по 2 кнопки в ряд."""
+    """Строит инлайн-клавиатуру тарифов для клиентов (без тарифа Семейный)."""
     row1 = [
         InlineKeyboardButton(text="🔹 Мини (50 ГБ • 150 ₽)", callback_data="tariff_info:mini_50"),
         InlineKeyboardButton(text="🔹 Стандарт (100 ГБ • 200 ₽)", callback_data="tariff_info:std_100"),
@@ -174,7 +174,6 @@ def build_tariffs_inline_keyboard() -> InlineKeyboardMarkup:
     ]
     row3 = [
         InlineKeyboardButton(text="🔹 VIP (300 ГБ • 400 ₽)", callback_data="tariff_info:vip"),
-        InlineKeyboardButton(text="🔹 Безлимитный (750 ₽)", callback_data="tariff_info:unlim"),
     ]
     return InlineKeyboardMarkup(inline_keyboard=[row1, row2, row3])
 
@@ -218,9 +217,6 @@ def resolve_tariff_price_rub(limit_bytes: float | int | None) -> int | None:
         return None
 
     if val <= 0:
-        for item in TARIFFS:
-            if item.get("gb") == 0 and item.get("price_rub") is not None:
-                return int(item["price_rub"])
         return None
 
     actual_gb = val / GIB_BYTES
