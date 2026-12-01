@@ -329,7 +329,7 @@ async def back_to_admin_panel(message: Message, state: FSMContext) -> None:
 async def _collect_tariff_users_map() -> tuple[dict[str, list[dict]], int]:
     """
     Возвращает ({ключ_тарифа: [инфо_о_клиентах]}, общее_число_клиентов).
-    Ключи соответствуют TARIFFS (mini_50, std_100, ultra_150, ultra_200, vip, unlim) + 'other'.
+    Ключи соответствуют TARIFFS (mini_50, std_100, ultra_150, ultra_200, vip, family) + 'other'.
     """
     from api.panel_client import Panel3XUIClient
     from services.tariff_plans import GIB_BYTES, TARIFFS
@@ -387,7 +387,7 @@ async def _collect_tariff_users_map() -> tuple[dict[str, list[dict]], int]:
 
     def _match_tariff_key(limit_bytes: float) -> str:
         if limit_bytes <= 0:
-            return "unlim"
+            return "family"
         actual_gb = limit_bytes / GIB_BYTES
         for item in TARIFFS:
             target_gb = item.get("gb") or 0
@@ -453,7 +453,7 @@ def _build_tariff_income_text(grouped: dict[str, list[dict]]) -> str:
     from services.tariff_plans import TARIFFS
 
     lines = [
-        "💰 <b>ДОХОД ПО ТАРИФАМ (БЕЗ БЕЗЛИМИТА)</b>",
+        "💰 <b>ДОХОД ПО ТАРИФАМ</b>",
         "━━━━━━━━━━━━━━━━━━━━",
     ]
     total_income = 0
@@ -461,7 +461,7 @@ def _build_tariff_income_text(grouped: dict[str, list[dict]]) -> str:
 
     for item in TARIFFS:
         key = str(item["key"])
-        if key == "unlim":
+        if key == "family" or item.get("price_rub") is None:
             continue
         name = escape(str(item.get("name") or key))
         price = int(item.get("price_rub") or 0)
