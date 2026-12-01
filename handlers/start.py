@@ -18,31 +18,51 @@ from services.clients_db import (
     sync_client_profile_from_tg,
 )
 from services.panel_tg_access import has_panel_access
+from services.client_events_archive import record_client_event
 
 router = Router()
 
 
-async def notify_admin_new_user(bot, message: Message, is_new: bool) -> None:
+async def notify_admin_new_user(
+    bot, message: Message, is_new: bool, has_access: bool = False
+) -> None:
     if not ADMIN_IDS or not message.from_user:
         return
     uid = message.from_user.id
     full_name = escape(message.from_user.full_name or "—")
     username = escape(f"@{message.from_user.username}" if message.from_user.username else "—")
-    status_line = "Зарегистрирован новый пользователь" if is_new else "Пользователь запросил доступ"
+    if is_new:
+        status_line = "Зарегистрирован новый пользователь"
+    elif has_access:
+        status_line = "Пользователь зашёл в бот (/start)"
+    else:
+        status_line = "Пользователь запросил доступ"
+
+    tail = (
+        "Доступ уже активен (ручной или привязан <code>tgId</code> в 3X-UI)."
+        if has_access
+        else "В панели 3X-UI <code>tgId</code> пока не найден. "
+        "Добавьте его в настройках клиента — доступ откроется автоматически."
+    )
     text = (
         f"🆕 <b>{status_line}</b>\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
         f"• Имя: <b>{full_name}</b>\n"
         f"• Username: <code>{username}</code>\n"
         f"• Telegram ID: <code>{uid}</code>\n\n"
-        "В панели 3X-UI <code>tgId</code> пока не найден. "
-        "Добавьте его в настройках клиента — доступ откроется автоматически."
+        f"{tail}"
     )
-    try:
-        for admin_chat_id in ADMIN_IDS:
+    record_client_event(
+        category="Вход в бот",
+        title=status_line,
+        details=f"ID: {uid} | Доступ: {'активен' if has_access else 'ожидание'}",
+        client_label=f"{full_name} ({username})" if username != "—" else full_name,
+    )
+    for admin_chat_id in ADMIN_IDS:
+        try:
             await bot.send_message(chat_id=int(admin_chat_id), text=text, parse_mode="HTML")
-    except Exception:
-        pass
+        except Exception:
+            pass
 
 
 
@@ -104,7 +124,9 @@ async def cmd_start(message: Message):
     client_row = await sync_client_login_from_panel(client_row) or client_row
     client_name = str((client_row or {}).get("name") or message.from_user.full_name or "Клиент").strip()
 
-    if has_manual_user_access(uid) or await has_panel_access(uid, force_refresh=False):
+    has_access = has_manual_user_access(uid) or await has_panel_access(uid, force_refresh=False)
+    await notify_admin_new_user(message.bot, message, is_new=is_new, has_access=has_access)
+    if has_access:
         mark_access_notified(uid, notified=True)
         if CLIENT_START_IMAGE.is_file():
             try:
@@ -114,7 +136,6 @@ async def cmd_start(message: Message):
         await send_client_menu(message, client_name=client_name, is_preview=False)
         return
 
-    await notify_admin_new_user(message.bot, message, is_new=is_new)
     await _send_start_message(
         message,
         "⏳ <b>ОЖИДАНИЕ ДОСТУПА</b>\n"

@@ -1,3 +1,4 @@
+from services.client_events_archive import record_client_event
 import asyncio
 import logging
 import os
@@ -202,6 +203,7 @@ async def check_and_notify_exhausted_traffic(bot: Bot) -> None:
                 continue
             client_name = str(row.get("name") or logins[0])
             try:
+                record_client_event(category="Трафик исчерпан", title="Уведомление клиента")
                 await bot.send_message(
                     chat_id=tg_id,
                     text=_build_exhausted_card(client_name),
@@ -216,6 +218,7 @@ async def check_and_notify_exhausted_traffic(bot: Bot) -> None:
             if was_notified:
                 client_name = str(row.get("name") or logins[0])
                 try:
+                    record_client_event(category="Трафик исчерпан", title="Уведомление клиента")
                     await bot.send_message(
                         chat_id=tg_id,
                         text=_build_restored_card(client_name, max_used, max_limit),

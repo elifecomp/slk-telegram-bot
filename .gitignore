@@ -10,3 +10,4 @@ __pycache__/
 *.sqlite3
 .DS_Store
 backups/
+data/client_events_archive.json

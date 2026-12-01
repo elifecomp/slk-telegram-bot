@@ -1,3 +1,4 @@
+from services.client_events_archive import record_client_event
 import asyncio
 import json
 import logging
@@ -206,6 +207,7 @@ async def check_and_notify_tariff_change(bot: Bot) -> None:
         _set_last_limit(tg_id, matched_login, current_limit)
         client_name = str(row.get("name") or matched_login)
         try:
+            record_client_event(category="Тариф", title="Уведомление клиента")
             await bot.send_message(
                 chat_id=tg_id,
                 text=_build_tariff_changed_card(client_name, current_limit, current_used),

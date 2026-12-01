@@ -1,3 +1,4 @@
+from services.client_events_archive import record_client_event
 import asyncio
 import json
 import logging
@@ -227,6 +228,7 @@ async def check_and_notify_low_traffic(bot: Bot) -> None:
             _set_state(tg_id, matched_login, limit_bytes, True)
             client_name = str(row.get("name") or matched_login)
             try:
+                record_client_event(category="Мало трафика", title="Уведомление клиента")
                 await bot.send_message(
                     chat_id=tg_id,
                     text=_build_client_low_card(client_name, remain_bytes, limit_bytes, used_bytes),
@@ -237,6 +239,7 @@ async def check_and_notify_low_traffic(bot: Bot) -> None:
 
             for admin_id in _admin_targets():
                 try:
+                    record_client_event(category="Мало трафика", title="Уведомление клиента")
                     await bot.send_message(
                         chat_id=admin_id,
                         text=_build_admin_low_card(client_name, matched_login, tg_id, remain_bytes, limit_bytes),

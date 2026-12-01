@@ -1,3 +1,4 @@
+from services.client_events_archive import record_client_event
 import asyncio
 import json
 import logging
@@ -247,12 +248,14 @@ async def check_and_notify_subscription_status(bot: Bot) -> None:
         )
         try:
             if current_enabled:
+                record_client_event(category="Подписка", title="Уведомление клиента")
                 await bot.send_message(
                     chat_id=tg_id,
                     text=_build_enabled_card(client_name, expiry_date),
                     parse_mode="HTML",
                 )
             else:
+                record_client_event(category="Подписка", title="Уведомление клиента")
                 await bot.send_message(
                     chat_id=tg_id,
                     text=_build_disabled_card(client_name),

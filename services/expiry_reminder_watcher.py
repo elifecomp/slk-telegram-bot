@@ -1,3 +1,4 @@
+from services.client_events_archive import record_client_event
 import asyncio
 import json
 import logging
@@ -221,6 +222,7 @@ async def check_and_notify_expiry_reminders(bot: Bot) -> None:
         client_name = str(row.get("name") or matched_login)
 
         try:
+            record_client_event(category="Срок действия", title="Уведомление клиента")
             await bot.send_message(
                 chat_id=tg_id,
                 text=_build_client_card(client_name, matched_expiry, days_left),
@@ -231,6 +233,7 @@ async def check_and_notify_expiry_reminders(bot: Bot) -> None:
 
         for admin_id in _admin_targets():
             try:
+                record_client_event(category="Срок действия", title="Уведомление клиента")
                 await bot.send_message(
                     chat_id=admin_id,
                     text=_build_admin_card(client_name, matched_login, tg_id, matched_expiry, days_left),

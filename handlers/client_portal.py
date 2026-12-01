@@ -54,6 +54,7 @@ BTN_BACK_ADMIN = "⬅️ В админ-панель"
 BTN_BROADCAST = "📣 Рассылка"
 BTN_TECH_PASSPORT = "📋 Техпаспорт"
 BTN_CLIENTS_TARIFFS = "📊 Клиенты и тарифы"
+BTN_MSG_ARCHIVE = "🗂 Архив сообщений"
 
 FIELD_LABELS = {
     "name": "имя",
@@ -93,6 +94,7 @@ def get_users_manage_reply_keyboard() -> ReplyKeyboardMarkup:
     ]
     if IS_ADMIN_MODE:
         action_buttons.append(KeyboardButton(text=BTN_CLIENTS_TARIFFS))
+    action_buttons.append(KeyboardButton(text=BTN_MSG_ARCHIVE))
 
     rows: list[list[KeyboardButton]] = [
         action_buttons[i : i + 2] for i in range(0, len(action_buttons), 2)
@@ -293,7 +295,7 @@ def _format_user_card_text(found: dict, panel_device: tuple[str | None, str | No
 
 
 async def send_client_menu(message: Message, client_name: str, is_preview: bool = False) -> None:
-    title = "👁 <b>ПАНЕЛЬ КЛИЕНТА (ПРЕВЬЮ)</b>" if is_preview else "👋 <b>ЛИЧНЫЙ КАБИНЕТ</b>"
+    title = "👁 <b>ПАНЕЛЬ КЛИЕНТА (ПРЕВЬЮ)</b>" if is_preview else "<tg-emoji emoji-id=\"5253780051471642059\">🛡</tg-emoji> <b>ЛИЧНЫЙ КАБИНЕТ</b>"
     text = (
         f"{title}\n"
         "━━━━━━━━━━━━━━━━━━━━\n"
@@ -603,6 +605,21 @@ async def show_users_for_selected_tariff(callback: CallbackQuery) -> None:
             parse_mode="HTML",
         )
 
+
+
+
+@router.message(F.text == BTN_MSG_ARCHIVE)
+async def open_client_messages_archive(message: Message, state: FSMContext) -> None:
+    if not is_admin_user(message.from_user.id if message.from_user else None):
+        return
+    await state.clear()
+    from services.client_events_archive import get_recent_client_events, format_archive_messages
+
+    events = get_recent_client_events(days=3, limit=50)
+    parts = format_archive_messages(events, days=3)
+    for idx, part in enumerate(parts):
+        kb = get_users_manage_reply_keyboard() if idx == len(parts) - 1 else None
+        await message.answer(part, reply_markup=kb, parse_mode="HTML")
 
 @router.message(F.text == BTN_USERS_LIST)
 async def open_users_inline_list(message: Message, state: FSMContext) -> None:
