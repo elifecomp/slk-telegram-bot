@@ -66,7 +66,7 @@ def get_admin_keyboard_with_portal() -> ReplyKeyboardMarkup:
 
 
 def get_users_manage_reply_keyboard() -> ReplyKeyboardMarkup:
-    rows = [
+    rows: list[list[KeyboardButton]] = [
         [
             KeyboardButton(
                 text=BTN_ADD_USER_TG,
@@ -88,7 +88,6 @@ def get_users_manage_reply_keyboard() -> ReplyKeyboardMarkup:
         keyboard=rows,
         resize_keyboard=True,
     )
-
 
 def get_client_reply_keyboard(include_back_admin: bool = False) -> ReplyKeyboardMarkup:
     first_row = [KeyboardButton(text=BTN_MY_SUB)]
