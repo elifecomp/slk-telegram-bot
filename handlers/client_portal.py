@@ -16,6 +16,7 @@ from aiogram.types import (
     ReplyKeyboardMarkup,
 )
 
+from config import IS_ADMIN_MODE
 from keyboards.main_kb import get_main_keyboard
 from services.tariff_plans import build_tariffs_inline_keyboard, resolve_tariff_name
 from services.clients_db import (
@@ -65,32 +66,36 @@ def get_admin_keyboard_with_portal() -> ReplyKeyboardMarkup:
 
 
 def get_users_manage_reply_keyboard() -> ReplyKeyboardMarkup:
-    return ReplyKeyboardMarkup(
-        keyboard=[
-            [
-                KeyboardButton(
-                    text=BTN_ADD_USER_TG,
-                    request_users=KeyboardButtonRequestUsers(
-                        request_id=REQUEST_ADD_USER_ID,
-                        user_is_bot=False,
-                        max_quantity=1,
-                        request_name=True,
-                        request_username=True,
-                    ),
-                )
-            ],
-            [KeyboardButton(text=BTN_BROADCAST)],
-            [KeyboardButton(text=BTN_CLIENTS_TARIFFS)],
-            [KeyboardButton(text=BTN_BACK_ADMIN)],
+    rows = [
+        [
+            KeyboardButton(
+                text=BTN_ADD_USER_TG,
+                request_users=KeyboardButtonRequestUsers(
+                    request_id=REQUEST_ADD_USER_ID,
+                    user_is_bot=False,
+                    max_quantity=1,
+                    request_name=True,
+                    request_username=True,
+                ),
+            )
         ],
+        [KeyboardButton(text=BTN_BROADCAST)],
+    ]
+    if IS_ADMIN_MODE:
+        rows.append([KeyboardButton(text=BTN_CLIENTS_TARIFFS)])
+    rows.append([KeyboardButton(text=BTN_BACK_ADMIN)])
+    return ReplyKeyboardMarkup(
+        keyboard=rows,
         resize_keyboard=True,
     )
 
 
 def get_client_reply_keyboard(include_back_admin: bool = False) -> ReplyKeyboardMarkup:
-    rows: list[list[KeyboardButton]] = [
-        [KeyboardButton(text=BTN_MY_SUB), KeyboardButton(text=BTN_TARIFFS), KeyboardButton(text=BTN_APP)],
-    ]
+    first_row = [KeyboardButton(text=BTN_MY_SUB)]
+    if IS_ADMIN_MODE:
+        first_row.append(KeyboardButton(text=BTN_TARIFFS))
+    first_row.append(KeyboardButton(text=BTN_APP))
+    rows: list[list[KeyboardButton]] = [first_row]
     if include_back_admin:
         rows.append([KeyboardButton(text=BTN_BACK_ADMIN)])
     return ReplyKeyboardMarkup(
