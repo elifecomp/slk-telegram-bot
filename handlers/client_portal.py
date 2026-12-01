@@ -1523,9 +1523,8 @@ def _collect_broadcast_recipients() -> list[int]:
     return recipients
 
 
-def _build_broadcast_card_text(body: str, sender_label: str = "Администрация SLK", max_len: int = 4096) -> str:
-    clean_body = (body or "").strip()
     header = "📣 <b>СООБЩЕНИЕ ОТ SLK</b>\n━━━━━━━━━━━━━━━━━━━━\n"
+    sender_label = "Администратор SLK"
     footer = f"\n━━━━━━━━━━━━━━━━━━━━\n<i>От: {escape(sender_label)}</i>"
     available = max_len - len(header) - len(footer)
     if available < 20:
