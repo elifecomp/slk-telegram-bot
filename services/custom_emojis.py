@@ -16,3 +16,7 @@ def apply_custom_emoji_to_button(button: InlineKeyboardButton, custom_emoji_id: 
     except Exception:
         pass
     return button
+
+EMOJI_ANDROID_ID = "5355103780297807666"
+EMOJI_ANDROID_FALLBACK = "📱"
+EMOJI_ANDROID_HTML = f'<tg-emoji emoji-id="{EMOJI_ANDROID_ID}">{EMOJI_ANDROID_FALLBACK}</tg-emoji>'

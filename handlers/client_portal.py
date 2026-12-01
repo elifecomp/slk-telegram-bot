@@ -18,7 +18,7 @@ from aiogram.types import (
 
 from config import IS_ADMIN_MODE
 from keyboards.main_kb import get_main_keyboard
-from services.custom_emojis import EMOJI_SMILEY_ID, apply_custom_emoji_to_button
+from services.custom_emojis import EMOJI_ANDROID_ID, EMOJI_SMILEY_ID, apply_custom_emoji_to_button
 from services.tariff_plans import build_tariffs_inline_keyboard, resolve_tariff_name
 from services.clients_db import (
     delete_client_by_id,
@@ -1386,7 +1386,7 @@ def build_app_platform_keyboard() -> InlineKeyboardMarkup:
         inline_keyboard=[
             [
                 apply_custom_emoji_to_button(InlineKeyboardButton(text="iPhone", callback_data="client_app:iphone"), EMOJI_SMILEY_ID),
-                InlineKeyboardButton(text="Android", callback_data="client_app:android"),
+                apply_custom_emoji_to_button(InlineKeyboardButton(text="Android", callback_data="client_app:android"), EMOJI_ANDROID_ID),
             ],
             [
                 InlineKeyboardButton(text="Боты от SLK", callback_data="client_app:bots"),
