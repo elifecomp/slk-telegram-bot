@@ -33,7 +33,7 @@ router = Router(name="client_portal")
 
 BTN_CLIENT_PANEL = "Панель клиента"
 BTN_USERS_LIST = "Пользователи"
-BTN_ADD_USER_TG = "➕ Добавить пользователя по ТГ"
+BTN_ADD_USER_TG = "➕ Добавить пользователя"
 REQUEST_ADD_USER_ID = 3101
 BTN_MY_SUB = "📡 Моя подписка"
 BTN_APP = "📱 Приложение"
