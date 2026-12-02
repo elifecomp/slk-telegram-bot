@@ -1,3 +1,4 @@
+from services.custom_emojis import EMOJI_ADMIN_ONLINE_HTML
 from html import escape
 from aiogram import Router, F
 from aiogram.fsm.context import FSMContext
@@ -79,7 +80,7 @@ def _format_host_detail(h: dict, idx: int, inbound_names: dict[int, str] | None 
     port = escape(str(h.get("port") or "—"))
     security = escape(str(h.get("security") or "same"))
     gid = escape(str(h.get("groupId") or "—"))
-    status = "🔴 Выключен" if h.get("isDisabled") else "🟢 Включён"
+    status = "🔴 Выключен" if h.get("isDisabled") else f"{EMOJI_ADMIN_ONLINE_HTML} Включён"
 
     return (
         f"🌐 <b>ХОСТ #{idx + 1}</b>\n"

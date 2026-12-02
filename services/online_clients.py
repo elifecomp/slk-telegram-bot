@@ -1,3 +1,4 @@
+from services.custom_emojis import EMOJI_ADMIN_ONLINE_HTML
 from html import escape
 from aiogram.types import InlineKeyboardMarkup
 from api.panel_client import Panel3XUIClient
@@ -17,7 +18,7 @@ async def get_online_clients_report() -> tuple[str, InlineKeyboardMarkup | None]
 
     if not online_emails:
         return (
-            "🟢 <b>ОНЛАЙН КЛИЕНТЫ</b>\n"
+            f"{EMOJI_ADMIN_ONLINE_HTML} <b>ОНЛАЙН КЛИЕНТЫ</b>\n"
             "Сейчас в сети никого нет (<b>0</b>).",
             None,
         )
@@ -63,7 +64,7 @@ async def get_online_clients_report() -> tuple[str, InlineKeyboardMarkup | None]
     batch_id, pairs = store_online_batch(entries)
 
     text = (
-        "🟢 <b>ОНЛАЙН КЛИЕНТЫ</b>\n"
+        f"{EMOJI_ADMIN_ONLINE_HTML} <b>ОНЛАЙН КЛИЕНТЫ</b>\n"
         f"Активных подключений: <b>{len(pairs)}</b>"
     )
     keyboard = build_online_keyboard(batch_id, pairs)

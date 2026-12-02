@@ -1,3 +1,4 @@
+from services.custom_emojis import EMOJI_ADMIN_ONLINE_HTML
 import socket
 from html import escape
 from api.status_api import fetch_server_status
@@ -151,7 +152,7 @@ async def get_server_status_report() -> str:
     xray = data.get("xray") if isinstance(data.get("xray"), dict) else {}
     xray_state = str(xray.get("state") or data.get("xrayState") or "unknown").strip()
     xray_ver = str(xray.get("version") or data.get("xrayVersion") or "").strip()
-    xray_icon = "🟢" if xray_state.lower() in ("running", "active", "ok") else "🟡"
+    xray_icon = EMOJI_ADMIN_ONLINE_HTML if xray_state.lower() in ("running", "active", "ok") else "🟡"
     xray_line = f"{xray_icon} <code>{escape(xray_state)}</code>"
     if xray_ver:
         xray_line += f" <code>(v{escape(xray_ver.lstrip('v'))})</code>"

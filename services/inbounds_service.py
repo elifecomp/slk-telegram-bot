@@ -1,3 +1,4 @@
+from services.custom_emojis import EMOJI_ADMIN_ONLINE_HTML
 from datetime import datetime, timezone
 from html import escape
 from api.inbounds_api import fetch_inbounds
@@ -35,7 +36,7 @@ def _format_inbound_card(idx: int, item: dict) -> str:
     port = item.get("port")
     enabled = item.get("enable") is not False
 
-    status_badge = "🟢 <b>ВКЛ</b>" if enabled else "🔴 <b>ВЫКЛ</b>"
+    status_badge = f"{EMOJI_ADMIN_ONLINE_HTML} <b>ВКЛ</b>" if enabled else "🔴 <b>ВЫКЛ</b>"
 
     up_val = float(item.get("up") or 0)
     down_val = float(item.get("down") or 0)

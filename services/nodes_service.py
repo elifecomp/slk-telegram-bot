@@ -1,3 +1,4 @@
+from services.custom_emojis import EMOJI_ADMIN_ONLINE_HTML
 from html import escape
 from api.nodes_api import fetch_nodes
 
@@ -12,7 +13,7 @@ def _format_node_status(node: dict) -> tuple[str, str]:
     low = raw_state.lower()
 
     if low in ("online", "connected", "up", "running", "ok", "active"):
-        return "🟢", "онлайн"
+        return EMOJI_ADMIN_ONLINE_HTML, "онлайн"
     if low in ("offline", "disconnected", "down", "error", "failed"):
         return "🔴", "офлайн"
     return "🟡", raw_state or "неизвестно"

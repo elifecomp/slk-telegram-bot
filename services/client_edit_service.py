@@ -1,3 +1,4 @@
+from services.custom_emojis import EMOJI_ADMIN_ONLINE_HTML
 from html import escape
 from urllib.parse import quote
 from api.clients_manage_api import (
@@ -61,7 +62,7 @@ async def get_managed_client_card(email: str, preferred_inbound_id=None) -> str:
     )
 
     enabled = client_obj.get("enable", True) is not False
-    status_str = "🟢 Включён" if enabled else "🔴 Отключён"
+    status_str = f"{EMOJI_ADMIN_ONLINE_HTML} Включён" if enabled else "🔴 Отключён"
 
     stat_sum = up_bytes + down_bytes
     if stat_sum > 0:
