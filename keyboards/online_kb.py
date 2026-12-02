@@ -1,4 +1,9 @@
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from services.custom_emojis import (
+    EMOJI_ADMIN_ONLINE_FALLBACK,
+    EMOJI_ADMIN_ONLINE_ID,
+    apply_custom_emoji_to_button,
+)
 from services.online_cache import OnlineClientEntry
 
 
@@ -16,12 +21,14 @@ def build_online_keyboard(
         if len(btn_text) > 30:
             btn_text = btn_text[:27] + "..."
 
-        row.append(
+        client_btn = apply_custom_emoji_to_button(
             InlineKeyboardButton(
                 text=btn_text,
                 callback_data=f"onl_c:{batch_id}:{slot_id}",
-            )
+            ),
+            EMOJI_ADMIN_ONLINE_ID,
         )
+        row.append(client_btn)
         if len(row) == 2:
             rows.append(row)
             row = []
