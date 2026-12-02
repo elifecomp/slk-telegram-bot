@@ -1,3 +1,4 @@
+from services.inbound_flags import apply_inbound_country_emojis
 import json
 from datetime import datetime, timezone
 from html import escape
@@ -94,9 +95,9 @@ async def get_online_client_detail_report(entry: OnlineClientEntry) -> str:
 
     sources = [profile_client, matched_stat, matched_cfg]
     email_esc = escape(entry.email)
-    inbound_remark = escape(
+    inbound_remark = apply_inbound_country_emojis(escape(
         str(
-            (matched_inbound or {}).get("remark")
+            (matched_inbound or {}).get("remark"))
             or entry.inbound_remark
             or "не определён"
         )

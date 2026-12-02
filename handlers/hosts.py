@@ -1,3 +1,4 @@
+from services.inbound_flags import apply_inbound_country_emojis
 from services.custom_emojis import EMOJI_ADMIN_ONLINE_HTML
 from html import escape
 from aiogram import Router, F
@@ -71,7 +72,7 @@ def _format_host_detail(h: dict, idx: int, inbound_names: dict[int, str] | None 
             except (TypeError, ValueError):
                 ib_label = None
             if ib_label:
-                parts.append(f"{escape(s_id)} ({escape(ib_label)})")
+                parts.append(f"{escape(s_id)} ({apply_inbound_country_emojis(escape(ib_label))})")
             else:
                 parts.append(escape(s_id))
         inbounds_str = ", ".join(parts)

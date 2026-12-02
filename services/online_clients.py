@@ -1,3 +1,4 @@
+from services.inbound_flags import apply_inbound_country_emojis
 from services.custom_emojis import EMOJI_ADMIN_ONLINE_HTML
 from html import escape
 from aiogram.types import InlineKeyboardMarkup
@@ -63,9 +64,22 @@ async def get_online_clients_report() -> tuple[str, InlineKeyboardMarkup | None]
 
     batch_id, pairs = store_online_batch(entries)
 
-    text = (
-        f"{EMOJI_ADMIN_ONLINE_HTML} <b>ОНЛАЙН КЛИЕНТЫ</b>\n"
-        f"Активных подключений: <b>{len(pairs)}</b>"
-    )
+    inbound_counts: dict[str, int] = {}
+    for _, item in pairs:
+        rem = (item.inbound_remark or "").strip()
+        if rem:
+            inbound_counts[rem] = inbound_counts.get(rem, 0) + 1
+
+    lines = [
+        f"{EMOJI_ADMIN_ONLINE_HTML} <b>ОНЛАЙН КЛИЕНТЫ</b>",
+        f"Активных подключений: <b>{len(pairs)}</b>",
+    ]
+    if inbound_counts:
+        ib_parts = [
+            f"{apply_inbound_country_emojis(escape(rem))} — <b>{cnt}</b>"
+            for rem, cnt in inbound_counts.items()
+        ]
+        lines.append("Инбаунды: " + " • ".join(ib_parts))
+    text = "\n".join(lines)
     keyboard = build_online_keyboard(batch_id, pairs)
     return text, keyboard

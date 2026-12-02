@@ -1,5 +1,12 @@
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from services.custom_emojis import apply_custom_emoji_to_button
 from services.clients_cache import InboundSummary
+from services.inbound_flags import get_inbound_country_emoji_id, strip_inbound_country_flags
+
+
+def _clean_button_remark(remark: str) -> str:
+    cleaned = strip_inbound_country_flags(remark)
+    return cleaned if cleaned else ""
 
 
 def build_inbounds_select_keyboard(
@@ -11,13 +18,18 @@ def build_inbounds_select_keyboard(
 
     for ib_slot, ib in inbounds:
         count = len(ib.clients)
-        label = f"{ib.remark} ({count})"
+        clean_rem = _clean_button_remark(ib.remark)
+        label = f"{clean_rem} ({count})" if clean_rem else f"({count})"
         if len(label) > 28:
             label = label[:25] + "..."
+        flag_emoji_id = get_inbound_country_emoji_id(ib.remark)
         row.append(
-            InlineKeyboardButton(
-                text=label,
-                callback_data=f"cl_ib:{sid}:{ib_slot}",
+            apply_custom_emoji_to_button(
+                InlineKeyboardButton(
+                    text=label,
+                    callback_data=f"cl_ib:{sid}:{ib_slot}",
+                ),
+                flag_emoji_id,
             )
         )
         if len(row) == 2:

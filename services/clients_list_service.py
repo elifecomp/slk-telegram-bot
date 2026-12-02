@@ -1,3 +1,4 @@
+from services.inbound_flags import apply_inbound_country_emojis
 import json
 from html import escape
 from aiogram.types import InlineKeyboardMarkup
@@ -86,7 +87,7 @@ async def get_inbound_clients_report(sid: str, ib_slot: str) -> tuple[str, Inlin
     pairs = register_inbound_clients(sid, ib_slot)
 
     text = (
-        f"👥 <b>{escape(ib.remark)}</b> <code>#{escape(str(ib.inbound_id))}</code>\n"
+        f"👥 <b>{apply_inbound_country_emojis(escape(ib.remark))}</b> <code>#{escape(str(ib.inbound_id))}</code>\n"
         f"Протокол: <code>{escape(ib.protocol or 'n/a')}</code> • Клиентов: <b>{len(pairs)}</b>"
     )
     return text, build_inbound_clients_keyboard(sid, ib_slot, pairs)

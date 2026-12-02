@@ -1,3 +1,4 @@
+from services.inbound_flags import apply_inbound_country_emojis
 from services.custom_emojis import EMOJI_ADMIN_ONLINE_HTML
 from datetime import datetime, timezone
 from html import escape
@@ -31,7 +32,7 @@ def _progress_bar(used: float, total: float, length: int = 8) -> str:
 def _format_inbound_card(idx: int, item: dict) -> str:
     inbound_id = escape(str(item.get("id", "?")))
     raw_remark = (item.get("remark") or "").strip() or f"Inbound #{inbound_id}"
-    remark = escape(raw_remark)
+    remark = apply_inbound_country_emojis(escape(raw_remark))
     protocol = escape(str(item.get("protocol") or "n/a").upper())
     port = item.get("port")
     enabled = item.get("enable") is not False
