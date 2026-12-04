@@ -776,8 +776,17 @@ async def on_users_shared_add_client(message: Message, state: FSMContext) -> Non
         panel_status_line = f"• Логин (из панели): {saved_login_display}"
         display_name = escape(full_name or panel_login)
     else:
-        panel_status_line = "• Панель 3X-UI: <b>TG ID не найден — добавьте пользователя в панель</b>"
-        display_name = escape(full_name or "Не указано (добавьте в панель)")
+        existing_row = get_client_by_tg_id(target_tg_id)
+        existing_login = str((existing_row or {}).get("login") or "").strip()
+        if existing_login and not existing_login.startswith(f"tg_{target_tg_id}"):
+            panel_status_line = f"• Логин (из базы/учётки): <code>{escape(existing_login)}</code> (инбаунды не назначены)"
+            display_name = escape(full_name or existing_login)
+        elif existing_row:
+            panel_status_line = "• Учётная запись найдена (активные инбаунды не назначены)"
+            display_name = escape(full_name or existing_login or f"User {target_tg_id}")
+        else:
+            panel_status_line = "• Панель 3X-UI: <b>TG ID не найден — добавьте пользователя в панель</b>"
+            display_name = escape(full_name or "Не указано (добавьте в панель)")
 
     status_title = "✅ <b>ПОЛЬЗОВАТЕЛЬ ДОБАВЛЕН</b>" if is_new else "✅ <b>ДОСТУП ОБНОВЛЁН</b>"
 

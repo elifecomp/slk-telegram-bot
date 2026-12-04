@@ -77,4 +77,17 @@ async def has_panel_access(telegram_id: int | str | None, force_refresh: bool = 
     if parsed is None:
         return False
     tg_ids = await get_panel_tg_ids(force_refresh=force_refresh)
-    return parsed in tg_ids
+    if parsed in tg_ids:
+        return True
+    try:
+        from services.clients_db import get_client_by_tg_id, has_manual_user_access
+        if has_manual_user_access(parsed):
+            return True
+        row = get_client_by_tg_id(parsed)
+        if row and int(row.get("is_active") or 0) == 1:
+            login_val = str(row.get("login") or "").strip()
+            if login_val and not login_val.startswith(f"tg_{parsed}"):
+                return True
+    except Exception:
+        pass
+    return False
