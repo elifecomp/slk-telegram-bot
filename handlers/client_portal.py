@@ -92,8 +92,7 @@ def get_users_manage_reply_keyboard() -> ReplyKeyboardMarkup:
         ),
         KeyboardButton(text=BTN_BROADCAST),
     ]
-    if IS_ADMIN_MODE:
-        action_buttons.append(KeyboardButton(text=BTN_CLIENTS_TARIFFS))
+    action_buttons.append(KeyboardButton(text=BTN_CLIENTS_TARIFFS))
     action_buttons.append(KeyboardButton(text=BTN_MSG_ARCHIVE))
 
     rows: list[list[KeyboardButton]] = [
@@ -107,8 +106,7 @@ def get_users_manage_reply_keyboard() -> ReplyKeyboardMarkup:
 
 def get_client_reply_keyboard(include_back_admin: bool = False) -> ReplyKeyboardMarkup:
     first_row = [apply_custom_emoji_to_keyboard_button(KeyboardButton(text=BTN_MY_SUB), EMOJI_CLIENT_SUB_ID)]
-    if IS_ADMIN_MODE:
-        first_row.append(apply_custom_emoji_to_keyboard_button(KeyboardButton(text=BTN_TARIFFS), EMOJI_CLIENT_TARIFFS_ID))
+    first_row.append(apply_custom_emoji_to_keyboard_button(KeyboardButton(text=BTN_TARIFFS), EMOJI_CLIENT_TARIFFS_ID))
     first_row.append(apply_custom_emoji_to_keyboard_button(KeyboardButton(text=BTN_APP), EMOJI_CLIENT_APP_ID))
     rows: list[list[KeyboardButton]] = [first_row]
     if include_back_admin:
