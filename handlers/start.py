@@ -2,7 +2,7 @@ from pathlib import Path
 from html import escape
 from aiogram import Router
 from aiogram.filters import CommandStart
-from aiogram.types import FSInputFile, Message
+from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from config import ADMIN_ID, ADMIN_IDS
 from handlers.client_portal import (
@@ -11,6 +11,9 @@ from handlers.client_portal import (
     sync_client_login_from_panel,
 )
 from services.clients_db import (
+    BLOCKED_BAN_TEXT,
+    block_user_permanently,
+    is_user_blocked,
     ensure_client_registered,
     has_manual_user_access,
     is_admin_user,
@@ -58,9 +61,19 @@ async def notify_admin_new_user(
         details=f"ID: {uid} | Доступ: {'активен' if has_access else 'ожидание'}",
         client_label=f"{full_name} ({username})" if username != "—" else full_name,
     )
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🚫 Заблокировать", callback_data=f"blk_add:{uid}")]
+        ]
+    )
     for admin_chat_id in ADMIN_IDS:
         try:
-            await bot.send_message(chat_id=int(admin_chat_id), text=text, parse_mode="HTML")
+            await bot.send_message(
+                chat_id=int(admin_chat_id),
+                text=text,
+                reply_markup=kb,
+                parse_mode="HTML",
+            )
         except Exception:
             pass
 
@@ -97,6 +110,10 @@ async def cmd_start(message: Message):
     if not message.from_user:
         return
     uid = message.from_user.id
+
+    if is_user_blocked(uid):
+        await message.answer(BLOCKED_BAN_TEXT)
+        return
 
     if is_admin_user(uid):
         await _send_start_message(
@@ -146,3 +163,41 @@ async def cmd_start(message: Message):
         parse_mode="HTML",
         image_path=CLIENT_START_IMAGE,
     )
+
+@router.callback_query(lambda c: bool(c.data and c.data.startswith("blk_add:")))
+async def on_block_user_callback(callback: CallbackQuery) -> None:
+    admin_uid = callback.from_user.id if callback.from_user else None
+    if not is_admin_user(admin_uid):
+        await callback.answer("Недостаточно прав", show_alert=True)
+        return
+
+    raw_target = (callback.data or "").split(":", 1)[1].strip()
+    try:
+        target_uid = int(raw_target)
+    except ValueError:
+        await callback.answer("Некорректный ID", show_alert=True)
+        return
+
+    block_user_permanently(target_uid)
+
+    user_notified = False
+    if callback.bot:
+        try:
+            await callback.bot.send_message(chat_id=target_uid, text=BLOCKED_BAN_TEXT)
+            user_notified = True
+        except Exception:
+            user_notified = False
+
+    note = "сообщение отправлено" if user_notified else "пользователь не запускал бота или закрыл личку"
+    if callback.message:
+        base_text = callback.message.text or callback.message.caption or ""
+        updated_text = f"{base_text}\n\n🚫 <b>Заблокирован (чёрный список)</b> — {note}"
+        try:
+            if callback.message.text is not None:
+                await callback.message.edit_text(updated_text, parse_mode="HTML", reply_markup=None)
+            else:
+                await callback.message.edit_caption(caption=updated_text, parse_mode="HTML", reply_markup=None)
+        except Exception:
+            pass
+
+    await callback.answer("Пользователь добавлен в чёрный список", show_alert=False)

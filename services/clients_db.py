@@ -493,3 +493,60 @@ def delete_client_by_id(client_id: int | str) -> dict[str, Any] | None:
             conn.execute("DELETE FROM client_access_notify WHERE telegram_id = ?", (tg_id,))
         conn.commit()
         return info
+
+
+BLOCKED_BAN_TEXT = "Вы заблокировпанны !\nБан вечный!"
+
+
+def ensure_blocked_users_table() -> None:
+    db_path = resolve_clients_db_path()
+    if not os.path.exists(db_path):
+        return
+    with _connect() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS blocked_users (
+                telegram_id INTEGER PRIMARY KEY,
+                blocked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        conn.commit()
+
+
+def is_user_blocked(telegram_id: int | str | None) -> bool:
+    if telegram_id is None:
+        return False
+    try:
+        tg_int = int(telegram_id)
+    except (TypeError, ValueError):
+        return False
+    db_path = resolve_clients_db_path()
+    if not os.path.exists(db_path):
+        return False
+    ensure_blocked_users_table()
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT 1 FROM blocked_users WHERE telegram_id = ? LIMIT 1",
+            (tg_int,),
+        ).fetchone()
+        return row is not None
+
+
+def block_user_permanently(telegram_id: int | str) -> bool:
+    try:
+        tg_int = int(telegram_id)
+    except (TypeError, ValueError):
+        return False
+    ensure_clients_table()
+    ensure_manual_access_table()
+    ensure_blocked_users_table()
+    with _connect() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO blocked_users (telegram_id, blocked_at) VALUES (?, CURRENT_TIMESTAMP)",
+            (tg_int,),
+        )
+        conn.execute("DELETE FROM manual_allowed_users WHERE telegram_id = ?", (tg_int,))
+        conn.execute("UPDATE clients SET is_active = 0 WHERE telegram_id = ?", (tg_int,))
+        conn.commit()
+    return True

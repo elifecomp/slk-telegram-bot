@@ -69,6 +69,36 @@ async def main():
     logging.basicConfig(level=logging.INFO)
     bot = Bot(token=BOT_TOKEN)
     dp = Dispatcher()
+    @dp.update.outer_middleware()
+    async def _block_banned_users_mw(handler, event, data):
+        user = getattr(event, "from_user", None)
+        if user is None:
+            for attr in ("message", "callback_query"):
+                sub = getattr(event, attr, None)
+                if sub is not None and getattr(sub, "from_user", None) is not None:
+                    user = sub.from_user
+                    break
+        uid = getattr(user, "id", None) if user is not None else None
+        if uid is not None:
+            from services.clients_db import BLOCKED_BAN_TEXT, is_admin_user, is_user_blocked
+            if not is_admin_user(uid) and is_user_blocked(uid):
+                cb = getattr(event, "callback_query", None)
+                msg = getattr(event, "message", None)
+                if cb is not None:
+                    try:
+                        await cb.answer(BLOCKED_BAN_TEXT, show_alert=True)
+                    except Exception:
+                        pass
+                    return None
+                if msg is not None:
+                    try:
+                        await msg.answer(BLOCKED_BAN_TEXT)
+                    except Exception:
+                        pass
+                    return None
+                return None
+        return await handler(event, data)
+
     dp.include_router(get_main_router())
 
     watcher_task = asyncio.create_task(watch_panel_access_loop(bot, interval_seconds=30))
