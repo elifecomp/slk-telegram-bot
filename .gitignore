@@ -11,3 +11,4 @@ __pycache__/
 .DS_Store
 backups/
 data/client_events_archive.json
+apps/*.apk

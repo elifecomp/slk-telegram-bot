@@ -1528,26 +1528,24 @@ async def on_client_app_platform(callback: CallbackQuery) -> None:
             )
         return
 
-    apk_path = _find_latest_apk_in_apps()
-    if not apk_path:
-        await callback.answer("APK-файл не найден", show_alert=True)
-        if callback.message:
-            await callback.message.answer(
-                "⚠️ В папке <code>apps</code> пока нет <b>.apk</b> файла.",
-                parse_mode="HTML",
-            )
-        return
-
-    await callback.answer("Отправляю APK...")
+    android_url = "https://bots.slk-elifecomp.ru/"
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🌐 Скачать APK (Android)", url=android_url)]
+        ]
+    )
     if callback.message:
-        import os
-        filename = os.path.basename(apk_path)
-        await callback.message.answer_document(
-            document=FSInputFile(apk_path, filename=filename),
-            caption=f"📲 <b>Android ({escape(filename)})</b>",
+        await callback.answer()
+        await callback.message.answer(
+            f"📲 <b>Android (APK)</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━\n"
+            f"Страница загрузки и инструкция: <a href=\"{android_url}\">{android_url}</a>",
+            reply_markup=kb,
             parse_mode="HTML",
         )
-
+    else:
+        await callback.answer("Открыть страницу: https://bots.slk-elifecomp.ru/", show_alert=True)
+    return
 
 def _collect_broadcast_recipients() -> list[int]:
     seen: set[int] = set()
