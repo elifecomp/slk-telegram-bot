@@ -12,3 +12,4 @@ __pycache__/
 backups/
 data/client_events_archive.json
 apps/*.apk
+*.bak*

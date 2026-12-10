@@ -94,6 +94,8 @@ def get_users_manage_reply_keyboard() -> ReplyKeyboardMarkup:
     ]
     action_buttons.append(KeyboardButton(text=BTN_CLIENTS_TARIFFS))
     action_buttons.append(KeyboardButton(text=BTN_MSG_ARCHIVE))
+    from handlers.tariff_editor import BTN_EDIT_TARIFFS
+    action_buttons.append(KeyboardButton(text=BTN_EDIT_TARIFFS))
 
     rows: list[list[KeyboardButton]] = [
         action_buttons[i : i + 2] for i in range(0, len(action_buttons), 2)
@@ -1131,11 +1133,23 @@ async def _build_subscription_text(uid: int, client_row: dict | None) -> str:
     if matched_email:
         target_emails.add(matched_email)
 
-    if fetch_inbounds and target_emails:
-        try:
-            ok, inbounds_list, _ = await fetch_inbounds()
-        except Exception:
-            ok, inbounds_list = False, []
+    fresh_inbounds: list[dict] | None = None
+    try:
+        from api.panel_client import Panel3XUIClient
+        _raw_resp = await Panel3XUIClient().get_api("/inbounds/list")
+        if isinstance(_raw_resp, dict) and _raw_resp.get("success", True) and isinstance(_raw_resp.get("obj"), list):
+            fresh_inbounds = [x for x in _raw_resp["obj"] if isinstance(x, dict)]
+    except Exception:
+        fresh_inbounds = None
+
+    if (fresh_inbounds is not None or fetch_inbounds) and target_emails:
+        if fresh_inbounds is not None:
+            ok, inbounds_list = True, fresh_inbounds
+        else:
+            try:
+                ok, inbounds_list, _ = await fetch_inbounds()
+            except Exception:
+                ok, inbounds_list = False, []
 
         if ok and isinstance(inbounds_list, list):
             for ib in inbounds_list:
@@ -1287,7 +1301,27 @@ async def _build_subscription_text(uid: int, client_row: dict | None) -> str:
     else:
         status_text = "🟢 Активна" if enabled_raw else "🔴 Отключена"
 
-    used_total = up_sum + down_sum
+    try:
+        from services.tariff_change_watcher import _collect_limits_and_usage
+        if fresh_inbounds is not None and matched_email:
+            _w_map = _collect_limits_and_usage(fresh_inbounds)
+            if matched_email in _w_map:
+                _w_lim, _w_used = _w_map[matched_email]
+                if _w_lim > 0:
+                    limit_num = float(_w_lim)
+                if _w_used > 0 or found_stats:
+                    used_sum_val = float(_w_used)
+                    found_stats = True
+                else:
+                    used_sum_val = up_sum + down_sum
+            else:
+                used_sum_val = up_sum + down_sum
+        else:
+            used_sum_val = up_sum + down_sum
+    except Exception:
+        used_sum_val = up_sum + down_sum
+
+    used_total = used_sum_val
     used_str = _fmt_bytes(used_total) if (found_stats or used_total > 0) else "—"
 
     if limit_num > 0:

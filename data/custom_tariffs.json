@@ -1,0 +1,20 @@
+{
+  "family": {
+    "name": "СЕМЕЙНЫЙ🕺"
+  },
+  "mini_50": {
+    "name": "MINI"
+  },
+  "std_100": {
+    "name": "STANDART"
+  },
+  "ultra_150": {
+    "name": "UTLRA"
+  },
+  "ultra_200": {
+    "name": "PRO"
+  },
+  "vip": {
+    "name": "VIP🎖"
+  }
+}

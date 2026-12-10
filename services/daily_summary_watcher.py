@@ -585,12 +585,13 @@ async def send_daily_summaries(bot: Bot, now_msk: datetime | None = None) -> int
         )
         admin_messages = [single_admin_card]
         sent_to_any_admin = False
-        for admin_id in admin_targets:
-            try:
-                await _send_admin_messages(bot, admin_id, admin_messages)
-                sent_to_any_admin = True
-            except Exception as exc:
-                logger.warning("Daily summary: не удалось отправить админу %s: %s", admin_id, exc)
+        # Отправка ежедневной сводки администраторам отключена
+        # for admin_id in admin_targets:
+        #     try:
+        #         await _send_admin_messages(bot, admin_id, admin_messages)
+        #         sent_to_any_admin = True
+        #     except Exception as exc:
+        #         logger.warning("Daily summary: не удалось отправить админу %s: %s", admin_id, exc)
         if sent_to_any_admin:
             _mark_admin_summary_sent(today_key)
             save_admin_summary_to_archive(

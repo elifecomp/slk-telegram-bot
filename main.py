@@ -105,7 +105,7 @@ async def main():
     backup_task = asyncio.create_task(daily_backup_loop(bot))
     traffic_task = asyncio.create_task(watch_exhausted_traffic_loop(bot, interval_seconds=120))
     sub_status_task = asyncio.create_task(watch_subscription_status_loop(bot, interval_seconds=60))
-    tariff_task = asyncio.create_task(watch_tariff_change_loop(bot, interval_seconds=60))
+    tariff_task = asyncio.create_task(watch_tariff_change_loop(bot, interval_seconds=5))
     expiry_task = asyncio.create_task(watch_expiry_reminder_loop(bot, interval_seconds=300))
     low_traffic_task = asyncio.create_task(watch_low_traffic_loop(bot, interval_seconds=60))
     daily_summary_task = asyncio.create_task(watch_daily_summary_loop(bot, poll_seconds=30))
