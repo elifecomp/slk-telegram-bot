@@ -1562,7 +1562,26 @@ async def on_client_app_platform(callback: CallbackQuery) -> None:
             )
         return
 
-    android_url = "https://bots.slk-elifecomp.ru/"
+    def _read_android_apk_url() -> str:
+        import os
+        default_url = "https://bots.slk-elifecomp.ru/"
+        env_file = "/opt/SLK_BOT_3X-UI/.env"
+        try:
+            with open(env_file, encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    s = line.strip()
+                    if not s or s.startswith("#") or "=" not in s:
+                        continue
+                    k, v = s.split("=", 1)
+                    if k.strip() == "ANDROID_APK_URL":
+                        val = v.strip().strip('"').strip("'")
+                        if val:
+                            return val
+        except OSError:
+            pass
+        return (os.getenv("ANDROID_APK_URL") or default_url).strip() or default_url
+
+    android_url = _read_android_apk_url()
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="🌐 Скачать APK (Android)", url=android_url)]
@@ -1578,7 +1597,7 @@ async def on_client_app_platform(callback: CallbackQuery) -> None:
             parse_mode="HTML",
         )
     else:
-        await callback.answer("Открыть страницу: https://bots.slk-elifecomp.ru/", show_alert=True)
+        await callback.answer(f"Открыть страницу: {android_url}", show_alert=True)
     return
 
 def _collect_broadcast_recipients() -> list[int]:
