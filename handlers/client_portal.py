@@ -1562,9 +1562,12 @@ async def on_client_app_platform(callback: CallbackQuery) -> None:
             )
         return
 
-    def _read_android_apk_url() -> str:
+    def _read_android_apk_settings() -> tuple[str, str]:
         import os
         default_url = "https://bots.slk-elifecomp.ru/"
+        default_mode = "webapp"
+        url = ""
+        mode = ""
         env_file = "/opt/SLK_BOT_3X-UI/.env"
         try:
             with open(env_file, encoding="utf-8", errors="ignore") as f:
@@ -1573,20 +1576,32 @@ async def on_client_app_platform(callback: CallbackQuery) -> None:
                     if not s or s.startswith("#") or "=" not in s:
                         continue
                     k, v = s.split("=", 1)
-                    if k.strip() == "ANDROID_APK_URL":
-                        val = v.strip().strip('"').strip("'")
-                        if val:
-                            return val
+                    key = k.strip()
+                    val = v.strip().strip('"').strip("'")
+                    if key == "ANDROID_APK_URL" and val:
+                        url = val
+                    elif key == "ANDROID_APK_OPEN_MODE" and val:
+                        mode = val.lower()
         except OSError:
             pass
-        return (os.getenv("ANDROID_APK_URL") or default_url).strip() or default_url
+        if not url:
+            url = (os.getenv("ANDROID_APK_URL") or default_url).strip() or default_url
+        if not mode:
+            mode = (os.getenv("ANDROID_APK_OPEN_MODE") or default_mode).strip().lower() or default_mode
+        return url, mode
 
-    android_url = _read_android_apk_url()
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="🌐 Скачать APK (Android)", url=android_url)]
-        ]
-    )
+    android_url, android_mode = _read_android_apk_settings()
+    try:
+        from aiogram.types import WebAppInfo
+    except ImportError:
+        WebAppInfo = None
+
+    if android_mode in ("webapp", "miniapp", "mini_app", "app") and WebAppInfo is not None and android_url.startswith("https://"):
+        apk_btn = InlineKeyboardButton(text="🌐 Скачать APK (Android)", web_app=WebAppInfo(url=android_url))
+    else:
+        apk_btn = InlineKeyboardButton(text="🌐 Скачать APK (Android)", url=android_url)
+
+    kb = InlineKeyboardMarkup(inline_keyboard=[[apk_btn]])
     if callback.message:
         await callback.answer()
         await callback.message.answer(
