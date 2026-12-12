@@ -30,7 +30,7 @@ class ClientEditStates(StatesGroup):
     waiting_new_gb = State()
 
 
-@router.message(F.text == "Клиенты")
+@router.message(F.text.in_(['Клиенты', '👥 Клиенты']))
 async def handle_clients_menu(message: Message, state: FSMContext):
     if message.from_user.id not in ADMIN_IDS:
         return

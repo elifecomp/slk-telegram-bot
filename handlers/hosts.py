@@ -121,7 +121,7 @@ async def _load_and_show_list(target_msg: Message, edit: bool = False) -> None:
         await target_msg.answer(text, reply_markup=kb, parse_mode="HTML")
 
 
-@router.message(F.text == BTN_HOSTS)
+@router.message(F.text.in_(['Хосты', '🪢 Хосты']))
 async def cmd_hosts_menu(message: Message, state: FSMContext) -> None:
     uid = message.from_user.id if message.from_user else None
     if not is_admin_user(uid):

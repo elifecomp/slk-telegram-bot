@@ -8,7 +8,7 @@ router = Router()
 logger = logging.getLogger(__name__)
 
 
-@router.message(F.text == "Инбаунд")
+@router.message(F.text.in_(['Инбаунд', '📶 Инбаунд']))
 async def handle_inbound(message: Message):
     if message.from_user.id not in ADMIN_IDS:
         return

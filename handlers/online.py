@@ -11,7 +11,7 @@ router = Router()
 logger = logging.getLogger(__name__)
 
 
-@router.message(F.text == "Онлайн")
+@router.message(F.text.in_(['Онлайн', '🟢 Онлайн']))
 async def handle_online(message: Message):
     if message.from_user.id not in ADMIN_IDS:
         return

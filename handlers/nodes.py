@@ -8,7 +8,7 @@ router = Router()
 logger = logging.getLogger(__name__)
 
 
-@router.message(F.text == "Узлы")
+@router.message(F.text.in_(['Узлы', '🌐 Узлы']))
 async def handle_nodes(message: Message):
     if message.from_user.id not in ADMIN_IDS:
         return

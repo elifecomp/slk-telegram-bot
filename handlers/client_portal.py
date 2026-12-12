@@ -309,7 +309,7 @@ async def send_client_menu(message: Message, client_name: str, is_preview: bool 
     )
 
 
-@router.message(F.text == BTN_CLIENT_PANEL)
+@router.message(F.text.in_(['Панель клиента', '😀 Панель клиента']))
 async def open_client_panel_preview(message: Message, state: FSMContext) -> None:
     uid = message.from_user.id if message.from_user else None
     if not is_admin_user(uid):
@@ -621,7 +621,7 @@ async def open_client_messages_archive(message: Message, state: FSMContext) -> N
         kb = get_users_manage_reply_keyboard() if idx == len(parts) - 1 else None
         await message.answer(part, reply_markup=kb, parse_mode="HTML")
 
-@router.message(F.text == BTN_USERS_LIST)
+@router.message(F.text.in_(['Пользователи', '👤 Пользователи']))
 async def open_users_inline_list(message: Message, state: FSMContext) -> None:
     if not is_admin_user(message.from_user.id if message.from_user else None):
         return

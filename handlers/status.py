@@ -21,7 +21,7 @@ def _get_status_inline_kb() -> InlineKeyboardMarkup:
     )
 
 
-@router.message(F.text == "Статус")
+@router.message(F.text.in_(['Статус', '💾 Статус']))
 async def handle_status(message: Message):
     if message.from_user.id not in ADMIN_IDS:
         return
