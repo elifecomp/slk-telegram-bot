@@ -1,5 +1,5 @@
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-from services.custom_emojis import apply_custom_emoji_to_button
+from services.custom_emojis import apply_custom_emoji_to_button, is_custom_emoji_enabled
 from services.clients_cache import InboundSummary
 from services.inbound_flags import get_inbound_country_emoji_id, strip_inbound_country_flags
 
@@ -18,11 +18,27 @@ def build_inbounds_select_keyboard(
 
     for ib_slot, ib in inbounds:
         count = len(ib.clients)
-        clean_rem = _clean_button_remark(ib.remark)
-        label = f"{clean_rem} ({count})" if clean_rem else f"({count})"
+        flag_emoji_id = get_inbound_country_emoji_id(ib.remark)
+        if is_custom_emoji_enabled():
+            clean_rem = _clean_button_remark(ib.remark)
+            label = f"{clean_rem} ({count})" if clean_rem else f"({count})"
+        else:
+            raw_rem = (ib.remark or "").strip()
+            has_known_flag = any(
+                f in raw_rem for f in ("🇷🇺", "🇸🇪", "🇵🇱")
+            )
+            if not has_known_flag and flag_emoji_id:
+                fb_map = {
+                    "5467784510756104319": "🇷🇺",
+                    "5370994137090767066": "🇸🇪",
+                    "5291847690940852675": "🇵🇱",
+                }
+                fb_flag = fb_map.get(str(flag_emoji_id))
+                if fb_flag:
+                    raw_rem = f"{fb_flag} {raw_rem}".strip()
+            label = f"{raw_rem} ({count})" if raw_rem else f"({count})"
         if len(label) > 28:
             label = label[:25] + "..."
-        flag_emoji_id = get_inbound_country_emoji_id(ib.remark)
         row.append(
             apply_custom_emoji_to_button(
                 InlineKeyboardButton(
