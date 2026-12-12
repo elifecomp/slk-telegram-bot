@@ -324,7 +324,7 @@ async def open_client_panel_preview(message: Message, state: FSMContext) -> None
     await send_client_menu(message, client_name=display_name, is_preview=True)
 
 
-@router.message(F.text == BTN_BACK_ADMIN)
+@router.message(F.text.in_(['⬅️ В админ-панель', 'В админ-панель']))
 async def back_to_admin_panel(message: Message, state: FSMContext) -> None:
     if not is_admin_user(message.from_user.id if message.from_user else None):
         return
@@ -1413,7 +1413,7 @@ def _build_my_sub_keyboard(tg_id: int) -> InlineKeyboardMarkup:
     )
 
 
-@router.message(F.text == BTN_MY_SUB)
+@router.message(F.text.in_(['Моя подписка', '⚙️ Моя подписка']))
 async def stub_my_subscription(message: Message) -> None:
     uid = message.from_user.id if message.from_user else None
     if uid is None:
@@ -1471,7 +1471,7 @@ def build_app_platform_keyboard() -> InlineKeyboardMarkup:
     )
 
 
-@router.message(F.text == BTN_APP)
+@router.message(F.text.in_(['Приложение', '📱 Приложение']))
 async def stub_client_app(message: Message) -> None:
     uid = message.from_user.id if message.from_user else None
     client = get_client_by_tg_id(uid)
@@ -2024,7 +2024,7 @@ async def run_broadcast(callback: CallbackQuery, state: FSMContext) -> None:
     )
 
 
-@router.message(F.text == BTN_TARIFFS)
+@router.message(F.text.in_(['Тарифы', '📱 Тарифы']))
 async def handle_open_tariffs(message: Message) -> None:
     uid = message.from_user.id if message.from_user else None
     if not uid:
