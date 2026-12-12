@@ -1465,7 +1465,6 @@ def build_app_platform_keyboard() -> InlineKeyboardMarkup:
                 apply_custom_emoji_to_button(InlineKeyboardButton(text="Android", callback_data="client_app:android"), EMOJI_ANDROID_ID),
             ],
             [
-                InlineKeyboardButton(text="Боты от SLK", callback_data="client_app:bots"),
             ],
         ]
     )
@@ -1516,33 +1515,6 @@ async def on_client_app_platform(callback: CallbackQuery) -> None:
         return
 
     platform = callback.data.split(":", 1)[1]
-    if platform == "bots":
-        await callback.answer("Открываю ботов от SLK")
-        if callback.message:
-            kb = InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [
-                        InlineKeyboardButton(
-                            text="Скачивает видео",
-                            url="https://t.me/Slkdownload_bot",
-                        )
-                    ],
-                    [
-                        InlineKeyboardButton(
-                            text="Игры и цены для PlayStation",
-                            url="https://t.me/slkplay_bot",
-                        )
-                    ],
-                ]
-            )
-            await callback.message.answer(
-                "🤖 <b>БОТЫ ОТ SLK</b>\n"
-                "━━━━━━━━━━━━━━━━━━━━\n"
-                "Выберите нужного бота — он откроется сразу по нажатию:",
-                reply_markup=kb,
-                parse_mode="HTML",
-            )
-        return
 
     if platform == "iphone":
         await callback.answer("Открываю ссылку для iPhone")
