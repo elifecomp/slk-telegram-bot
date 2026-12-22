@@ -15,16 +15,20 @@ class Panel3XUIClient:
             "Content-Type": "application/json",
         }
 
+    def _make_session(self) -> aiohttp.ClientSession:
+        connector = aiohttp.TCPConnector(limit=10, limit_per_host=5, force_close=True)
+        return aiohttp.ClientSession(timeout=self.timeout, connector=connector)
+
     async def post_api(self, endpoint: str, payload: dict | None = None) -> dict:
         url = f"{self.base_url}/panel/api{endpoint}"
-        async with aiohttp.ClientSession(timeout=self.timeout) as session:
+        async with self._make_session() as session:
             async with session.post(url, headers=self._headers(), json=payload or {}) as resp:
                 resp.raise_for_status()
                 return await resp.json(content_type=None)
 
     async def try_post_api(self, endpoint: str, payload: dict | None = None) -> tuple[int, dict | None]:
         url = f"{self.base_url}/panel/api{endpoint}"
-        async with aiohttp.ClientSession(timeout=self.timeout) as session:
+        async with self._make_session() as session:
             async with session.post(url, headers=self._headers(), json=payload or {}) as resp:
                 if resp.status == 404:
                     return 404, None
@@ -34,14 +38,14 @@ class Panel3XUIClient:
 
     async def get_api(self, endpoint: str) -> dict:
         url = f"{self.base_url}/panel/api{endpoint}"
-        async with aiohttp.ClientSession(timeout=self.timeout) as session:
+        async with self._make_session() as session:
             async with session.get(url, headers=self._headers()) as resp:
                 resp.raise_for_status()
                 return await resp.json(content_type=None)
 
     async def try_get_api(self, endpoint: str) -> tuple[int, dict | None]:
         url = f"{self.base_url}/panel/api{endpoint}"
-        async with aiohttp.ClientSession(timeout=self.timeout) as session:
+        async with self._make_session() as session:
             async with session.get(url, headers=self._headers()) as resp:
                 if resp.status == 404:
                     return 404, None
@@ -52,7 +56,7 @@ class Panel3XUIClient:
     async def get_raw_bytes(self, endpoint: str) -> bytes:
         url = f"{self.base_url}/panel/api{endpoint}"
         headers = {k: v for k, v in self._headers().items() if k.lower() != "content-type"}
-        async with aiohttp.ClientSession(timeout=self.timeout) as session:
+        async with self._make_session() as session:
             async with session.get(url, headers=headers) as resp:
                 resp.raise_for_status()
                 return await resp.read()

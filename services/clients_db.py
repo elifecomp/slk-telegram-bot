@@ -1,6 +1,7 @@
 import os
 import sqlite3
 from typing import Any
+from contextlib import closing
 
 try:
     from config import ADMIN_ID as CONFIG_ADMIN_ID
@@ -37,7 +38,7 @@ def ensure_clients_table() -> None:
     parent = os.path.dirname(db_path)
     if parent:
         os.makedirs(parent, exist_ok=True)
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS clients (
@@ -78,7 +79,7 @@ def get_client_by_tg_id(telegram_id: int | str | None) -> dict[str, Any] | None:
         return None
 
     ensure_clients_table()
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         row = conn.execute(
             """
             SELECT id, telegram_id, login, phone, name, registration_date, is_active, city
@@ -97,7 +98,7 @@ def list_clients(limit: int = 100) -> list[dict[str, Any]]:
         return []
 
     ensure_clients_table()
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         rows = conn.execute(
             """
             SELECT id, telegram_id, login, phone, name, registration_date, is_active, login2, birthday, hwid, city
@@ -121,7 +122,7 @@ def get_client_by_id(client_id: int | str) -> dict[str, Any] | None:
         return None
 
     ensure_clients_table()
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         row = conn.execute(
             """
             SELECT id, telegram_id, login, phone, name, registration_date, is_active, login2, birthday, hwid, city
@@ -176,7 +177,7 @@ def update_client_field(client_id: int | str, field: str, value: str) -> bool:
         return False
 
     clean_value = value.strip()
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         cur = conn.execute(
             f"UPDATE clients SET {field} = ? WHERE id = ?",
             (clean_value, cid),
@@ -189,7 +190,7 @@ def ensure_access_tracking_table() -> None:
     db_path = resolve_clients_db_path()
     if not os.path.exists(db_path):
         return
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS client_access_notify (
@@ -221,7 +222,7 @@ def ensure_client_registered(
     display_name = (name or username or f"User {tg_int}").strip()[:100]
     base_login = (username or f"tg_{tg_int}").strip() or f"tg_{tg_int}"
 
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         existing = conn.execute(
             """
             SELECT id, telegram_id, login, phone, name, registration_date, is_active, login2, birthday, hwid, city
@@ -275,7 +276,7 @@ def list_unnotified_clients() -> list[dict[str, Any]]:
     if not os.path.exists(db_path):
         return []
     ensure_access_tracking_table()
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         rows = conn.execute(
             """
             SELECT c.id, c.telegram_id, c.login, c.name
@@ -298,7 +299,7 @@ def mark_access_notified(telegram_id: int | str, notified: bool = True) -> None:
     if not os.path.exists(db_path):
         return
     ensure_access_tracking_table()
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         conn.execute(
             """
             INSERT INTO client_access_notify (telegram_id, access_notified, updated_at)
@@ -316,7 +317,7 @@ def ensure_manual_access_table() -> None:
     db_path = resolve_clients_db_path()
     if not os.path.exists(db_path):
         return
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS manual_allowed_users (
@@ -339,7 +340,7 @@ def has_manual_user_access(telegram_id: int | str | None) -> bool:
     if not os.path.exists(db_path):
         return False
     ensure_manual_access_table()
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         row = conn.execute(
             "SELECT 1 FROM manual_allowed_users WHERE telegram_id = ? LIMIT 1",
             (tg_int,),
@@ -368,7 +369,7 @@ def grant_manual_user_access(
 
     ensure_manual_access_table()
     ensure_access_tracking_table()
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         conn.execute(
             "INSERT OR REPLACE INTO manual_allowed_users (telegram_id) VALUES (?)",
             (tg_int,),
@@ -433,7 +434,7 @@ def sync_client_profile_from_tg(
     db_path = resolve_clients_db_path()
     if not os.path.exists(db_path):
         return None
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         row = conn.execute(
             "SELECT id, name, login FROM clients WHERE telegram_id = ? LIMIT 1",
             (tg_int,),
@@ -478,7 +479,7 @@ def delete_client_by_id(client_id: int | str) -> dict[str, Any] | None:
     ensure_clients_table()
     ensure_manual_access_table()
     ensure_access_tracking_table()
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         row = conn.execute(
             "SELECT id, telegram_id, login, name FROM clients WHERE id = ? LIMIT 1",
             (cid,),
@@ -502,7 +503,7 @@ def ensure_blocked_users_table() -> None:
     db_path = resolve_clients_db_path()
     if not os.path.exists(db_path):
         return
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS blocked_users (
@@ -525,7 +526,7 @@ def is_user_blocked(telegram_id: int | str | None) -> bool:
     if not os.path.exists(db_path):
         return False
     ensure_blocked_users_table()
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         row = conn.execute(
             "SELECT 1 FROM blocked_users WHERE telegram_id = ? LIMIT 1",
             (tg_int,),
@@ -541,7 +542,7 @@ def block_user_permanently(telegram_id: int | str) -> bool:
     ensure_clients_table()
     ensure_manual_access_table()
     ensure_blocked_users_table()
-    with _connect() as conn:
+    with closing(_connect()) as conn:
         conn.execute(
             "INSERT OR REPLACE INTO blocked_users (telegram_id, blocked_at) VALUES (?, CURRENT_TIMESTAMP)",
             (tg_int,),

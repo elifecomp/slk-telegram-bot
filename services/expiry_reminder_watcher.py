@@ -11,6 +11,7 @@ from aiogram import Bot
 from api.panel_client import Panel3XUIClient
 from config import ADMIN_ID, ADMIN_IDS
 from services.clients_db import list_clients, resolve_clients_db_path
+from contextlib import closing
 
 logger = logging.getLogger("expiry_reminder_watcher")
 
@@ -26,7 +27,7 @@ def _connect_db() -> sqlite3.Connection:
 
 
 def _ensure_table() -> None:
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS subscription_expiry_reminders (
@@ -43,7 +44,7 @@ def _ensure_table() -> None:
 
 def _get_state(telegram_id: int) -> tuple[int, str] | None:
     _ensure_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         row = conn.execute(
             "SELECT last_expiry_ts, last_stage FROM subscription_expiry_reminders WHERE telegram_id = ?",
             (telegram_id,),
@@ -55,7 +56,7 @@ def _get_state(telegram_id: int) -> tuple[int, str] | None:
 
 def _set_state(telegram_id: int, login: str, expiry_ts: int, stage: str) -> None:
     _ensure_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             INSERT INTO subscription_expiry_reminders (telegram_id, login, last_expiry_ts, last_stage, updated_at)

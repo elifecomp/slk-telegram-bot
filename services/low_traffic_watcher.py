@@ -9,6 +9,7 @@ from aiogram import Bot
 from api.panel_client import Panel3XUIClient
 from config import ADMIN_ID, ADMIN_IDS
 from services.clients_db import list_clients, resolve_clients_db_path
+from contextlib import closing
 
 logger = logging.getLogger("low_traffic_watcher")
 
@@ -27,7 +28,7 @@ def _connect_db() -> sqlite3.Connection:
 
 
 def _ensure_table() -> None:
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS subscription_low_traffic_state (
@@ -44,7 +45,7 @@ def _ensure_table() -> None:
 
 def _get_state(telegram_id: int) -> tuple[float, bool] | None:
     _ensure_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         row = conn.execute(
             "SELECT last_limit_bytes, notified_low FROM subscription_low_traffic_state WHERE telegram_id = ?",
             (telegram_id,),
@@ -56,7 +57,7 @@ def _get_state(telegram_id: int) -> tuple[float, bool] | None:
 
 def _set_state(telegram_id: int, login: str, limit_bytes: float, notified_low: bool) -> None:
     _ensure_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             INSERT INTO subscription_low_traffic_state (telegram_id, login, last_limit_bytes, notified_low, updated_at)

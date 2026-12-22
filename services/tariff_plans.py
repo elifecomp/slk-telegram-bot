@@ -153,8 +153,7 @@ def resolve_tariff_name(limit_bytes: float | int | None) -> str | None:
         return None
 
     if val <= 0:
-        fam = TARIFF_BY_KEY.get("family") or {}
-        return str(fam.get("name") or "Тариф Семейный")
+        return "Тариф Семейный"
 
     actual_gb = val / GIB_BYTES
     for item in TARIFFS:
@@ -164,29 +163,18 @@ def resolve_tariff_name(limit_bytes: float | int | None) -> str | None:
     return None
 
 
-def _fmt_tariff_btn_label(key: str) -> str:
-    t = TARIFF_BY_KEY.get(key) or {}
-    raw_name = str(t.get("name") or key).replace("Тариф ", "", 1).strip() or key
-    gb = int(t.get("gb") or 0)
-    price = t.get("price_rub")
-    parts = ["∞ ГБ" if gb <= 0 else f"{gb} ГБ"]
-    if price is not None:
-        parts.append(f"{price} ₽")
-    return f"{raw_name} ({' • '.join(parts)})"
-
-
 def build_tariffs_inline_keyboard() -> InlineKeyboardMarkup:
     """Строит инлайн-клавиатуру тарифов для клиентов (без тарифа Семейный)."""
     row1 = [
-        apply_custom_emoji_to_button(InlineKeyboardButton(text=_fmt_tariff_btn_label("mini_50"), callback_data="tariff_info:mini_50"), EMOJI_TARIFF_GEM_ID),
-        apply_custom_emoji_to_button(InlineKeyboardButton(text=_fmt_tariff_btn_label("std_100"), callback_data="tariff_info:std_100"), EMOJI_TARIFF_GEM_ID),
+        apply_custom_emoji_to_button(InlineKeyboardButton(text="Мини (50 ГБ • 150 ₽)", callback_data="tariff_info:mini_50"), EMOJI_TARIFF_GEM_ID),
+        apply_custom_emoji_to_button(InlineKeyboardButton(text="Стандарт (100 ГБ • 200 ₽)", callback_data="tariff_info:std_100"), EMOJI_TARIFF_GEM_ID),
     ]
     row2 = [
-        apply_custom_emoji_to_button(InlineKeyboardButton(text=_fmt_tariff_btn_label("ultra_150"), callback_data="tariff_info:ultra_150"), EMOJI_TARIFF_GEM_ID),
-        apply_custom_emoji_to_button(InlineKeyboardButton(text=_fmt_tariff_btn_label("ultra_200"), callback_data="tariff_info:ultra_200"), EMOJI_TARIFF_GEM_ID),
+        apply_custom_emoji_to_button(InlineKeyboardButton(text="Ультра (150 ГБ • 250 ₽)", callback_data="tariff_info:ultra_150"), EMOJI_TARIFF_GEM_ID),
+        apply_custom_emoji_to_button(InlineKeyboardButton(text="Про (200 ГБ • 300 ₽)", callback_data="tariff_info:ultra_200"), EMOJI_TARIFF_GEM_ID),
     ]
     row3 = [
-        apply_custom_emoji_to_button(InlineKeyboardButton(text=_fmt_tariff_btn_label("vip"), callback_data="tariff_info:vip"), EMOJI_VIP_ID),
+        apply_custom_emoji_to_button(InlineKeyboardButton(text="VIP (300 ГБ • 400 ₽)", callback_data="tariff_info:vip"), EMOJI_VIP_ID),
     ]
     return InlineKeyboardMarkup(inline_keyboard=[row1, row2, row3])
 

@@ -6,6 +6,7 @@ import subprocess
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
+from contextlib import closing
 
 from aiogram import Bot
 
@@ -23,7 +24,7 @@ def _connect_db() -> sqlite3.Connection:
 
 
 def _ensure_table() -> None:
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS git_update_state (
@@ -37,7 +38,7 @@ def _ensure_table() -> None:
 
 def _get_last_notified_hash() -> str:
     _ensure_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         row = conn.execute(
             "SELECT last_commit_hash FROM git_update_state WHERE id = 1"
         ).fetchone()
@@ -47,7 +48,7 @@ def _get_last_notified_hash() -> str:
 def _set_last_notified_hash(commit_hash: str) -> None:
     _ensure_table()
     now_iso = datetime.now(timezone.utc).isoformat()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             INSERT INTO git_update_state (id, last_commit_hash, notified_at)

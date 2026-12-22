@@ -5,6 +5,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from html import escape
 from zoneinfo import ZoneInfo
+from contextlib import closing
 
 from aiogram import Bot
 
@@ -62,7 +63,7 @@ def _connect_db() -> sqlite3.Connection:
 
 
 def _ensure_table() -> None:
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS daily_traffic_snapshots (
@@ -127,7 +128,7 @@ def _get_admin_targets() -> list[int]:
 
 def is_daily_summary_enabled(tg_id: int) -> bool:
     _ensure_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         row = conn.execute(
             "SELECT enabled FROM daily_summary_prefs WHERE tg_id = ?",
             (int(tg_id),),
@@ -141,7 +142,7 @@ def set_daily_summary_enabled(tg_id: int, enabled: bool) -> bool:
     _ensure_table()
     now_iso = datetime.now(MSK_TZ).isoformat()
     val = 1 if enabled else 0
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             INSERT INTO daily_summary_prefs (tg_id, enabled, updated_at)
@@ -157,7 +158,7 @@ def set_daily_summary_enabled(tg_id: int, enabled: bool) -> bool:
 
 
 def _get_snapshot(tg_id: int) -> dict | None:
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         row = conn.execute(
             """
             SELECT tg_id, last_up, last_down, last_sent_date, updated_at
@@ -171,7 +172,7 @@ def _get_snapshot(tg_id: int) -> dict | None:
 
 def _upsert_snapshot(tg_id: int, up: float, down: float, last_sent_date: str | None = None) -> None:
     now_iso = datetime.now(MSK_TZ).isoformat()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         if last_sent_date is not None:
             conn.execute(
                 """
@@ -201,7 +202,7 @@ def _upsert_snapshot(tg_id: int, up: float, down: float, last_sent_date: str | N
 
 
 def _has_sent_admin_summary(date_key: str) -> bool:
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         row = conn.execute(
             "SELECT 1 FROM admin_daily_summary_log WHERE sent_date = ? LIMIT 1",
             (str(date_key),),
@@ -211,7 +212,7 @@ def _has_sent_admin_summary(date_key: str) -> bool:
 
 def _mark_admin_summary_sent(date_key: str) -> None:
     now_iso = datetime.now(MSK_TZ).isoformat()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             INSERT INTO admin_daily_summary_log (sent_date, sent_at)
@@ -233,7 +234,7 @@ def save_admin_summary_to_archive(
     summary_text: str,
 ) -> None:
     now_iso = datetime.now(MSK_TZ).isoformat()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             INSERT INTO admin_summary_archive (
@@ -614,7 +615,7 @@ async def watch_daily_summary_loop(bot: Bot, poll_seconds: int = 30) -> None:
             now_msk = datetime.now(MSK_TZ)
             today_key = now_msk.strftime("%Y-%m-%d")
             if (now_msk.hour, now_msk.minute) >= (8, 0):
-                with _connect_db() as conn:
+                with closing(_connect_db()) as conn:
                     already_any_user = conn.execute(
                         "SELECT 1 FROM daily_traffic_snapshots WHERE last_sent_date = ? LIMIT 1",
                         (today_key,),

@@ -22,7 +22,10 @@ async def _detect_server_ip() -> str:
     parsed = urlparse(PANEL_URL or "")
     host = (parsed.hostname or "").strip()
     if host and host not in ("localhost", "127.0.0.1", "0.0.0.0"):
-        return host
+        try:
+            return socket.gethostbyname(host)
+        except Exception:
+            return host
 
     for target in ("1.1.1.1", "8.8.8.8"):
         try:

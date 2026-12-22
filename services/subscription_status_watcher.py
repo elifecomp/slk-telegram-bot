@@ -9,6 +9,7 @@ from html import escape
 from aiogram import Bot
 from api.panel_client import Panel3XUIClient
 from services.clients_db import list_clients, resolve_clients_db_path
+from contextlib import closing
 
 logger = logging.getLogger("subscription_status_watcher")
 
@@ -24,7 +25,7 @@ def _connect_db() -> sqlite3.Connection:
 
 
 def _ensure_state_table() -> None:
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS subscription_enable_state (
@@ -40,7 +41,7 @@ def _ensure_state_table() -> None:
 
 def _get_last_enabled(telegram_id: int) -> bool | None:
     _ensure_state_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         row = conn.execute(
             "SELECT last_enabled FROM subscription_enable_state WHERE telegram_id = ?",
             (telegram_id,),
@@ -52,7 +53,7 @@ def _get_last_enabled(telegram_id: int) -> bool | None:
 
 def _set_last_enabled(telegram_id: int, login: str, enabled: bool) -> None:
     _ensure_state_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             INSERT INTO subscription_enable_state (telegram_id, login, last_enabled, updated_at)

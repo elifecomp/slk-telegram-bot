@@ -9,6 +9,7 @@ from aiogram import Bot
 from api.panel_client import Panel3XUIClient
 from services.clients_db import list_clients, resolve_clients_db_path
 from services.tariff_plans import GIB_BYTES, resolve_tariff_name
+from contextlib import closing
 
 logger = logging.getLogger("tariff_change_watcher")
 
@@ -24,7 +25,7 @@ def _connect_db() -> sqlite3.Connection:
 
 
 def _ensure_state_table() -> None:
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS subscription_tariff_state (
@@ -40,7 +41,7 @@ def _ensure_state_table() -> None:
 
 def _get_last_limit(telegram_id: int) -> float | None:
     _ensure_state_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         row = conn.execute(
             "SELECT last_limit_bytes FROM subscription_tariff_state WHERE telegram_id = ?",
             (telegram_id,),
@@ -52,7 +53,7 @@ def _get_last_limit(telegram_id: int) -> float | None:
 
 def _set_last_limit(telegram_id: int, login: str, limit_bytes: float) -> None:
     _ensure_state_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             INSERT INTO subscription_tariff_state (telegram_id, login, last_limit_bytes, updated_at)

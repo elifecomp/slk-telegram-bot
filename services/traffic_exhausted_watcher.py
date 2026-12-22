@@ -7,6 +7,7 @@ from html import escape
 from aiogram import Bot
 from api.panel_client import Panel3XUIClient
 from services.clients_db import list_clients, resolve_clients_db_path
+from contextlib import closing
 
 logger = logging.getLogger("traffic_exhausted_watcher")
 
@@ -22,7 +23,7 @@ def _connect_db() -> sqlite3.Connection:
 
 
 def _ensure_state_table() -> None:
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS traffic_exhausted_notifications (
@@ -37,7 +38,7 @@ def _ensure_state_table() -> None:
 
 def _is_already_notified(telegram_id: int) -> bool:
     _ensure_state_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         row = conn.execute(
             "SELECT 1 FROM traffic_exhausted_notifications WHERE telegram_id = ?",
             (telegram_id,),
@@ -47,7 +48,7 @@ def _is_already_notified(telegram_id: int) -> bool:
 
 def _mark_notified(telegram_id: int, login: str) -> None:
     _ensure_state_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             INSERT INTO traffic_exhausted_notifications (telegram_id, login, notified_at)
@@ -63,7 +64,7 @@ def _mark_notified(telegram_id: int, login: str) -> None:
 
 def _clear_notified(telegram_id: int) -> None:
     _ensure_state_table()
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             "DELETE FROM traffic_exhausted_notifications WHERE telegram_id = ?",
             (telegram_id,),

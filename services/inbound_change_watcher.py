@@ -4,6 +4,7 @@ import logging
 import sqlite3
 from datetime import datetime, timezone
 from html import escape
+from contextlib import closing
 
 from aiogram import Bot
 
@@ -20,7 +21,7 @@ def _connect_db() -> sqlite3.Connection:
 
 
 def _ensure_state_table() -> None:
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS client_inbounds_state (
@@ -33,7 +34,7 @@ def _ensure_state_table() -> None:
 
 
 def _get_saved_inbounds(tg_id: int) -> list[dict] | None:
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         row = conn.execute(
             "SELECT inbounds_json FROM client_inbounds_state WHERE tg_id = ?",
             (int(tg_id),),
@@ -53,7 +54,7 @@ def _get_saved_inbounds(tg_id: int) -> list[dict] | None:
 def _save_inbounds(tg_id: int, items: list[dict]) -> None:
     now_iso = datetime.now(timezone.utc).isoformat()
     serialized = json.dumps(items, ensure_ascii=False, separators=(",", ":"))
-    with _connect_db() as conn:
+    with closing(_connect_db()) as conn:
         conn.execute(
             """
             INSERT INTO client_inbounds_state (tg_id, inbounds_json, updated_at)
