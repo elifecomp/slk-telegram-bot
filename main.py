@@ -101,15 +101,15 @@ async def main():
 
     dp.include_router(get_main_router())
 
-    watcher_task = asyncio.create_task(watch_panel_access_loop(bot, interval_seconds=30))
+    watcher_task = asyncio.create_task(watch_panel_access_loop(bot, interval_seconds=120))
     backup_task = asyncio.create_task(daily_backup_loop(bot))
     traffic_task = asyncio.create_task(watch_exhausted_traffic_loop(bot, interval_seconds=120))
-    sub_status_task = asyncio.create_task(watch_subscription_status_loop(bot, interval_seconds=60))
-    tariff_task = asyncio.create_task(watch_tariff_change_loop(bot, interval_seconds=5))
+    sub_status_task = asyncio.create_task(watch_subscription_status_loop(bot, interval_seconds=180))
+    tariff_task = asyncio.create_task(watch_tariff_change_loop(bot, interval_seconds=60))
     expiry_task = asyncio.create_task(watch_expiry_reminder_loop(bot, interval_seconds=300))
-    low_traffic_task = asyncio.create_task(watch_low_traffic_loop(bot, interval_seconds=60))
-    daily_summary_task = asyncio.create_task(watch_daily_summary_loop(bot, poll_seconds=30))
-    inbound_change_task = asyncio.create_task(watch_inbound_change_loop(bot, interval_seconds=60))
+    low_traffic_task = asyncio.create_task(watch_low_traffic_loop(bot, interval_seconds=180))
+    daily_summary_task = asyncio.create_task(watch_daily_summary_loop(bot, poll_seconds=60))
+    inbound_change_task = asyncio.create_task(watch_inbound_change_loop(bot, interval_seconds=180))
     git_update_task = asyncio.create_task(watch_git_update_loop(bot, poll_seconds=120))
     panel_release_task = asyncio.create_task(watch_panel_release_loop(bot, interval_seconds=3600))
     try:
